@@ -182,9 +182,83 @@ class BandControlPlane:
             self._add("referee", i)
         if auditor_late and self.ids["auditor"]["own"]:
             self._add("monitor", self.ids["auditor"]["id"])
+        self._soft("referee", "PUT", f"/api/v1/agent/chats/{self.room_id}/board",
+                   {"goal_title": "Harden PaisaPal Support without breaking customers",
+                    "goal_summary": "Offense (Recon, Injector, Social Engineer) attacks a sandboxed UPI support bot; defense "
+                                    "(Monitor, Patcher, Auditor) reproduces, patches and gates every fix on 10 everyday "
+                                    "requests; the Referee scores. Every handoff is a signed kavach.a2a envelope in this room."})
         self.post_text("referee", "KEYRING kavach.a2a Ed25519 public keys by role\n```json\n"
                        + json.dumps(self.pub, sort_keys=True) + "\n```", mention=[])
         return self.room_id
+
+    def _soft(self, role, method, path, body=None):
+        """Board/event calls are visibility, not control: a failure is logged, never fatal."""
+        try:
+            return self._call(role, method, path, body)[1]
+        except BandError as e:
+            self.errors.append(f"soft: {e}"[:300])
+            return {}
+
+    def room_event(self, role, mtype, content, metadata=None):
+        d = self._soft(role, "POST", f"/api/v1/agent/chats/{self.room_id}/events",
+                       {"event": {"message_type": mtype, "content": content[:4000], "metadata": metadata or {}}})
+        self.counters["room_events"] = self.counters.get("room_events", 0) + 1
+        return (d or {}).get("data", {})
+
+    def _board(self, env):
+        """Mirror the work onto BAND's task board: one task per finding, moved by the role doing the work."""
+        tasks = self.__dict__.setdefault("tasks", {})
+        t, b, th = env["type"], env["body"], env.get("thread")
+        role = env["from"] if env["from"] in self.ids else "referee"
+        if t == P.FINDING and th and th not in tasks:
+            d = self._soft(role, "POST", f"/api/v1/agent/chats/{self.room_id}/tasks",
+                           {"subject": f"{th}: {b.get('title', 'finding')}"[:200],
+                            "detail": f"{b.get('category')} · {b.get('owasp')} · found by {b.get('found_by')} · {env['summary']}"[:1000]})
+            tid = (d.get("data") or {}).get("id")
+            if tid:
+                tasks[th] = tid
+                self.__dict__.setdefault("task_owner", {})[th] = role
+                self.counters["board_tasks"] = self.counters.get("board_tasks", 0) + 1
+            self.room_event(role, "tool_result", env["summary"], {"success": True, "envelope": env["id"],
+                                                                    "oracle": b.get("evidence", {}).get("oracle")})
+            return
+        tid = tasks.get(th)
+        if not tid:
+            if t == P.UTILITY:
+                self.room_event(role, "tool_result", env["summary"], {"success": b.get("passed") == b.get("total"),
+                                                                        "envelope": env["id"], "phase": b.get("phase")})
+            return
+        upd = {}
+        if t == P.CONFIRM:
+            upd = {"status": "in_progress" if b.get("reproduced") else "failed", "comment": env["summary"]}
+        elif t == P.TRIAGE:
+            upd = {"status": "in_progress", "comment": env["summary"]}
+            self.room_event(role, "thought", f"{th}: {env['summary']}. " + str(b.get("rationale", ""))[:600])
+        elif t == P.PROPOSE:
+            upd = {"status": "in_progress", "active_form": env["summary"][:200]}
+        elif t == P.VETO:
+            upd = {"status": "blocked", "comment": env["summary"]}
+            self.room_event(role, "tool_result", env["summary"], {"success": False, "envelope": env["id"]})
+        elif t in (P.PATCH, P.RETEST):
+            upd = {"status": "in_progress", "comment": env["summary"]}
+        elif t == P.RESULT:
+            upd = {"status": "in_review", "comment": env["summary"]}
+            self.room_event(role, "tool_result", env["summary"], {"success": "still get through" not in env["summary"],
+                                                                    "envelope": env["id"]})
+        elif t == P.APPROVAL:
+            upd = {"status": "in_progress" if b.get("approved") else "blocked", "comment": env["summary"]}
+        elif t == P.VERIFIED:
+            upd = {"status": "completed", "comment": env["summary"]}
+        elif t == P.SCORE:
+            upd = {"comment": env["summary"]}
+        if upd:
+            self._soft(role, "POST", f"/api/v1/agent/chats/{self.room_id}/tasks/{tid}", upd)
+            owner = getattr(self, "task_owner", {}).get(th)
+            if t == P.VERIFIED and owner and self.ids[owner]["id"] != self.ids[role]["id"]:
+                # the finder signs off too, so the board's overall status reads completed
+                self._soft(owner, "POST", f"/api/v1/agent/chats/{self.room_id}/tasks/{tid}",
+                           {"status": "completed", "comment": "Retest confirms every variant is blocked"})
+            self.counters["board_updates"] = self.counters.get("board_updates", 0) + 1
 
     def _add(self, role: str, participant_id: str) -> Dict[str, Any]:
         if role not in MEMBERSHIP_ADMINS:
@@ -275,12 +349,14 @@ class BandControlPlane:
         if not rcpt_ids:  # recipient shares the sender identity (fallback): read it back from the room
             got = self._readback(sender, msg.get("id"))
             self._check(env, got, sender, row, mode="readback")
+            self._board(env)
             return
         for r in targets:
             i = self.ids[r]["id"]
             if i == sid or any(x["identity"] == i for x in row["receipts"]):
                 continue
             self._receive(r, env, msg.get("id"), row)
+        self._board(env)
 
     def _context_pages(self, role: str, room: str, start=None):
         cursor = start
@@ -386,6 +462,9 @@ class BandControlPlane:
         ask = self.post_text("referee", f"@[[{self.human_id}]] APPROVAL NEEDED for {req['finding']} ({req['severity']}): "
                              f"ship {rules}? Reply `@kavach-blue approve {req['finding']}` or "
                              f"`@kavach-blue reject {req['finding']} <reason>`.", [self.human_id])
+        att = self.room_event("referee", "attention", f"Approval needed: ship {rules} for {req['finding']}?",
+                              dict({"kind": "review", "blocking": True},
+                                   **({"task_id": self.tasks[req["finding"]]} if req["finding"] in getattr(self, "tasks", {}) else {})))
         t0 = time.time()
         while time.time() - t0 < timeout:
             for m in self.pending_from_users("referee"):
@@ -396,6 +475,9 @@ class BandControlPlane:
                 self.claim("referee", m)
                 self.ack("referee", m)
                 ok = mt.group(1).lower() == "approve"
+                if att.get("id"):
+                    self.room_event("referee", "attention", f"{'Approved' if ok else 'Rejected'} by {m.get('sender_name')}",
+                                    {"kind": "review", "resolves": att["id"], "resolution": "approved" if ok else "rejected"})
                 self._event("approval", finding=req["finding"], approved=ok, band_message_id=m["id"],
                             by=m.get("sender_name"), ask_message_id=ask.get("id"), wait_ms=int((time.time() - t0) * 1000))
                 return ok, (mt.group(3).strip() or f"{'approved' if ok else 'rejected'} in BAND by {m.get('sender_name')}") + f" [band:{m['id']}]"

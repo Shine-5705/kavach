@@ -60,6 +60,7 @@ def main(argv=None) -> int:
     bv.add_argument("--tamper", choices=["none", "local", "live"], default="none",
                     help="local: edit one fetched message before checking; live: post a forged envelope into the room")
     bv.add_argument("--out", default="")
+    bv.add_argument("--from-export", default="", help="offline: verify a saved room export instead of fetching from BAND")
     br = sub.add_parser("band-room", help="keep the squad listening in its BAND room for @referee commands and judge attacks")
     br.add_argument("record")
     br.add_argument("--minutes", type=float, default=30)
@@ -70,6 +71,16 @@ def main(argv=None) -> int:
     v.add_argument("record")
     args = ap.parse_args(argv)
 
+    if args.cmd == "band-check" and __import__("os").environ.get("KAVACH_BAND_ROLES", "1") == "1":
+        from .adapters.band_control import BandControlPlane
+        cp = BandControlPlane.from_env()
+        seen = {}
+        for role, v in cp.ids.items():
+            if v["id"] not in seen:
+                seen[v["id"]] = cp._call(role, "GET", "/api/v1/agent/me")[1].get("data", {}).get("handle", "?")
+            print(f"{role:<9} {seen[v['id']]:<36} {'own identity' if v['own'] else 'side fallback'}")
+        print(f"{cp.distinct} distinct BAND identities for 7 roles; human in room: {cp.human_id or 'not set'}")
+        return 0
     if args.cmd == "band-check":
         from .adapters.band import BandTransport
         print(json.dumps(BandTransport.from_env().check(), indent=2))

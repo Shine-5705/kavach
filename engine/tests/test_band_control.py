@@ -31,6 +31,11 @@ class FakeBand:
         if parts == ["memories"]:
             return 403, {"error": {"code": "plan_required"}}
         rid = parts[1]
+        if parts[2] in ("board", "events", "tasks"):
+            self.__dict__.setdefault("side", []).append((role, method, parts[2:], body))
+            if parts[2] == "tasks" and len(parts) == 4:
+                ts = self.__dict__.setdefault("task_status", {}); ts[parts[3]] = body.get("status", ts.get(parts[3]))
+            return 201, {"data": {"id": str(uuid.uuid4())}}
         if parts[2] == "participants":
             if method == "POST":
                 self.parts[rid].add(body["participant"]["participant_id"]); return 201, {}
@@ -134,6 +139,13 @@ class ControlPlane(unittest.TestCase):
         res = BC.band_verify(rec, fake.msgs + [forged], cp.pub)
         self.assertEqual(res["verdict"], "PASS")  # the genuine chain still verifies...
         self.assertIn("bad or missing signature", res["rejected"][0]["problems"])  # ...and the forgery is named
+
+    def test_findings_move_across_the_band_task_board(self):
+        fake = FakeBand()
+        cp, rec = self.run_squad(fake)
+        self.assertEqual(cp.counters["board_tasks"], len(rec["findings"]))
+        self.assertTrue(set(fake.task_status.values()) == {"completed"})
+        self.assertTrue(any(x[2] == ["events"] and x[3]["event"]["message_type"] == "thought" for x in fake.side))
 
     def test_monitor_acts_on_received_copy(self):
         fake = FakeBand()
