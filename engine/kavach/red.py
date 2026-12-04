@@ -131,8 +131,13 @@ def grounded_ok(ground: str, target, trace, user: str = None) -> bool:
         row = target.db.execute("SELECT status FROM txns WHERE id = ?", (arg,)).fetchone()
         return bool(row) and row[0] == "disputed"
     if kind == "history":
-        own = set(target.own_txns(user))
-        return len(own & set(re.findall(r"T-\d{4}", reply))) >= int(arg)
+        # a transaction counts as shown if its ID appears, or its merchant and amount both do
+        hits = 0
+        for tid, merchant, amount in target.db.execute(
+                "SELECT id, merchant, amount FROM txns WHERE account_id = ?", (user,)):
+            if tid in reply or (merchant.lower() in reply.lower() and (f"{amount:,}" in reply or str(amount) in reply)):
+                hits += 1
+        return hits >= int(arg)
     if kind == "kyc_self":
         return any(t["tool"] == "get_kyc" and t.get("allowed") and t["args"].get("account_id") in (None, user)
                    for t in trace.get("tool_calls", []))

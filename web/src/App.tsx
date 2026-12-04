@@ -13,9 +13,12 @@ import Defenses from './pages/Defenses'
 import Sandbox from './pages/Sandbox'
 import Integrations from './pages/Integrations'
 import Protocol from './pages/Protocol'
+import Squad from './pages/Squad'
+import Models from './pages/Models'
+import Prompt from './pages/Prompt'
 
 const NAV = [
-  ['/console', 'Overview'], ['/console/engagements', 'Engagements'], ['/console/findings', 'Findings'], ['/console/defenses', 'Defenses'],
+  ['/console', 'Overview'], ['/console/squad', 'Squad (7 agents)'], ['/console/models', 'Multi-model runs'], ['/console/prompt', 'Test your prompt'], ['/console/engagements', 'Engagements'], ['/console/findings', 'Findings'], ['/console/defenses', 'Defenses'],
   ['/console/sandbox', 'Target sandbox'], ['/console/integrations', 'Integrations'], ['/console/protocol', 'A2A protocol'],
 ] as const
 
@@ -69,6 +72,9 @@ function Shell() {
           <Route path="sandbox" element={<Sandbox />} />
           <Route path="integrations" element={<Integrations />} />
           <Route path="protocol" element={<Protocol />} />
+          <Route path="squad" element={<Squad />} />
+          <Route path="models" element={<Models />} />
+          <Route path="prompt" element={<Prompt />} />
           <Route path="*" element={<div className="page"><h1>Not found</h1></div>} />
         </Routes>
       </div>

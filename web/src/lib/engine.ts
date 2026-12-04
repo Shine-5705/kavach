@@ -14,7 +14,7 @@ const set = (s: EngineState) => { state = s; subs.forEach(f => f()) }
 let worker: Worker | null = null
 let reqSeq = 0
 const pending = new Map<string, (m: any) => void>()
-const runs = new Map<string, { onMessage: (e: Envelope) => void; resolve: (r: EngagementRecord) => void; reject: (e: Error) => void }>()
+const runs = new Map<string, { onMessage: (e: Envelope) => void; resolve: (r: EngagementRecord) => void; reject: (e: Error) => void; onPause?: (req: any) => void }>()
 
 export function startEngine() {
   if (worker) return
@@ -25,6 +25,7 @@ export function startEngine() {
     if (m.type === 'status') set({ stage: m.stage, text: m.text })
     else if (m.type === 'ready') set({ stage: 'ready', python: m.python, files: m.files, catalog: m.catalog })
     else if (m.type === 'message') runs.get(m.id)?.onMessage(m.message)
+    else if (m.type === 'pause') runs.get(m.id)?.onPause?.(m.request)
     else if (m.type === 'done') { runs.get(m.id)?.resolve(m.record); runs.delete(m.id) }
     else if (m.type === 'error') {
       if (m.id && runs.has(m.id)) { runs.get(m.id)!.reject(new Error(m.error)); runs.delete(m.id) }
@@ -60,3 +61,14 @@ export async function variants(): Promise<{ result?: any[]; error?: string }> { 
 export async function attack(idx: number, rules: Rule[]): Promise<{ result?: any; error?: string }> { return call({ type: 'attack', idx, rules }) }
 export async function utility(rules: Rule[]): Promise<{ result?: any; error?: string }> { return call({ type: 'utility', rules }) }
 export async function compare(message: string, rules: Rule[]): Promise<{ result?: any; error?: string }> { return call({ type: 'compare', message, rules }) }
+
+export function runSquad(id: string, categories: string[], pace: number, approve: boolean,
+  onMessage: (e: Envelope) => void, onPause: (req: any) => void) {
+  return new Promise<EngagementRecord>((resolve, reject) => {
+    runs.set(id, { onMessage, resolve, reject, onPause })
+    worker!.postMessage({ type: 'squad', id, categories, pace, approve })
+  })
+}
+export function answerSquad(id: string, approved: boolean, note: string) { worker!.postMessage({ type: 'answer', id, approved, note }) }
+export async function lintPrompt(prompt: string): Promise<{ result?: any; error?: string }> { return call({ type: 'lint', prompt }) }
+export async function defaultPrompt(): Promise<{ result?: string; error?: string }> { return call({ type: 'default_prompt' }) }

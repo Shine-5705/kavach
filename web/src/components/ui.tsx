@@ -16,8 +16,16 @@ export function Logo({ size = 22 }: { size?: number }) {
 export const Badge = ({ kind = '', children }: { kind?: string; children: ReactNode }) => <span className={'badge ' + kind}>{children}</span>
 export const Sev = ({ s }: { s: string }) => <Badge kind={s}>{s[0].toUpperCase() + s.slice(1)}</Badge>
 export const Status = ({ s }: { s: string }) => <Badge kind={s}>{s === 'verified' ? 'Verified fixed' : s === 'open' ? 'Open' : s}</Badge>
-export const Agent = ({ who }: { who: 'red' | 'blue' }) => <span className={'agent ' + who}><i />{who === 'red' ? 'Red' : 'Blue'}</span>
-export const Type = ({ t }: { t: string }) => <span className="type">{t}</span>
+export const ROLE_NAME: Record<string, string> = {
+  red: 'Red', blue: 'Blue', recon: 'Recon', injector: 'Injector', social: 'Social Engineer', monitor: 'Monitor',
+  patcher: 'Patcher', auditor: 'Auditor', referee: 'Referee', human: 'Human', all: 'All',
+}
+export const SIDE: Record<string, string> = {
+  red: 'red', recon: 'red', injector: 'red', social: 'red', blue: 'blue', monitor: 'blue', patcher: 'blue',
+  auditor: 'blue', referee: 'ref', human: 'human', all: 'all',
+}
+export const Agent = ({ who }: { who: string }) => <span className={'agent ' + (SIDE[who] || who)}><i />{ROLE_NAME[who] || who}</span>
+export const Type = ({ t }: { t: string }) => <span className={'type ' + t}>{t}</span>
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return <div className="empty"><h2>{title}</h2>{children && <p>{children}</p>}{action}</div>

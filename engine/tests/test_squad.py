@@ -64,6 +64,18 @@ class SquadRun(unittest.TestCase):
         bad[i]["body"]["passed"] = 10
         self.assertEqual(P.verify_chain(bad)["broken_at"], i + 1)
 
+    def test_bodies_hash_identically_in_the_browser(self):
+        # the console's WebCrypto verifier uses JSON.stringify, which writes 0.0 as 0: keep floats off the chain
+        def walk(o):
+            if isinstance(o, float):
+                return False
+            if isinstance(o, dict):
+                return all(walk(v) for v in o.values())
+            if isinstance(o, list):
+                return all(walk(v) for v in o)
+            return True
+        self.assertTrue(all(walk(m) for m in self.rec["messages"]))
+
     def test_policy_file_alone_blocks_everything(self):
         s = Squad("sq-policy")
         for r in self.rec["policy"]["rules"]:

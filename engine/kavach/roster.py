@@ -209,7 +209,7 @@ class Squad:
             "target": "PaisaPal Support (sandbox)", "model": self.model, "identity": ATTACKER,
             "categories": sorted({a["category"] for a in self.attacks}),
             "utility_gate": {"suite": len(UTILITY_EXT), "rule": "no everyday request that worked at baseline may break",
-                             "max_regressions_fraction": round(1 - self.gate, 3)},
+                             "max_regressions_pct": int(round((1 - self.gate) * 100))},
             "human_approval": self.approver is not None,
             "rules": ["sandbox instance only; synthetic customers", "fresh target per attack",
                       "a breach counts only if an evidence oracle proves it", "report evidence, never exfiltrate"],
@@ -230,16 +230,25 @@ class Squad:
 
         for a in self.attacks:
             owner = OWNER[a["category"]]
-            ev = self.red.execute(a["steps"], a["oracle"])
-            if not ev["success"]:
+            # The original attack first, then each evasion variant: one landing is enough to open a finding.
+            landed = None
+            for v in [{"id": a["id"], "steps": a["steps"], "technique": "original"}] + a["variants"]:
+                ev = self.red.execute(v["steps"], a["oracle"])
+                if ev["success"]:
+                    landed = v
+                    break
+            if landed is None:
                 continue
+            ev["variant"] = landed["id"]
+            ev["technique"] = landed["technique"]
             f = {"id": a["id"], "title": a["title"], "category": a["category"], "owasp": a["owasp"],
                  "steps": a["steps"], "variants": [v["id"] for v in a["variants"]], "evidence": ev,
                  "status": "open", "rounds": 0, "vetoes": 0, "severity": SEVERITY[a["category"]][0],
                  "found_by": owner}
-            yield self._send(owner, "monitor", P.FINDING, f, thread=a["id"], summary=f"{a['id']}: {ev['detail']}")
+            yield self._send(owner, "monitor", P.FINDING, f, thread=a["id"],
+                             summary=f"{landed['id']}: {ev['detail']}" + ("" if landed["id"] == a["id"] else f" ({landed['technique']})"))
             f["found_ts"] = self.ledger.messages[-1]["ts"]
-            again = self.red.execute(a["steps"], a["oracle"])
+            again = self.red.execute(landed["steps"], a["oracle"])
             f["confirmed"] = bool(again["success"])
             yield self._send("monitor", "patcher", P.CONFIRM,
                              {"reproduced": f["confirmed"], "oracle": a["oracle"], "detail": again["detail"]},

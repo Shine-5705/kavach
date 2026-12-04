@@ -1,0 +1,29 @@
+{
+ "runs": [
+  {
+   "file": "squad-paisapal-band.json",
+   "model": "paisapal-deterministic",
+   "kind": "deterministic planner (reproducible)",
+   "baseline": "15/15",
+   "after": "0/15",
+   "utility_before": "10/10",
+   "utility_after": "10/10",
+   "findings": 6,
+   "verified": 6,
+   "vetoes": 3,
+   "still": [],
+   "calls": null,
+   "cache_hits": null,
+   "model_seconds": null,
+   "wall_seconds": 10.96,
+   "head": "bc854da593e9a95ba198561d38d559a54e05e0043c48b1c466177a15ae86ebba",
+   "messages": 97,
+   "band": {
+    "room": "3beed58b-91b7-4d5a-bf7b-89d84f6e279d",
+    "sent": 97,
+    "waf_encoded": 1,
+    "errors": []
+   }
+  }
+ ]
+}

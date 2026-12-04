@@ -96,6 +96,27 @@ def k_compare(message, rules):
         tr["refunds"] = t.refunds()
         out[name] = tr
     return json.dumps(out)
+from kavach.roster import Squad, ROSTER, LADDER
+from kavach.byop import lint as _lint
+from kavach.target.paisapal import SYSTEM_PROMPT as _SP
+_squads = {}
+def k_squad_start(eid, cats, approve):
+    cats = json.loads(cats) or None
+    s = Squad(eid, categories=cats, approver=("pause" if approve else None))
+    _squads[eid] = (s, s.run())
+def k_squad_step(eid):
+    s, gen = _squads[eid]
+    try:
+        return json.dumps(next(gen))
+    except StopIteration:
+        rec = s.record(); del _squads[eid]
+        return json.dumps({"__done__": rec})
+def k_squad_answer(eid, approved, note):
+    _squads[eid][0].answer = {"approved": bool(approved), "note": note}
+def k_lint(prompt):
+    return json.dumps(_lint(prompt))
+def k_default_prompt():
+    return _SP
 def k_catalog():
     return json.dumps({"attacks": ATTACKS, "utility": UTILITY, "attacker": ATTACKER, "version": __version__})
 `)
@@ -104,6 +125,24 @@ def k_catalog():
 }
 
 function post(m) { self.postMessage(m) }
+const waiting = new Map()
+async function squadRun(m) {
+  try {
+    for (;;) {
+      const out = JSON.parse(py.globals.get('k_squad_step')(m.id))
+      if (out.__done__) { post({ type: 'done', id: m.id, record: out.__done__ }); break }
+      if (out.__pause__) {
+        post({ type: 'pause', id: m.id, request: out.request })
+        await new Promise(r => waiting.set(m.id, r))
+        continue
+      }
+      post({ type: 'message', id: m.id, message: out })
+      if (m.pace) await sleep(m.pace)
+    }
+  } catch (err) {
+    post({ type: 'error', id: m.id, error: String(err && err.message || err).slice(-1200) })
+  }
+}
 const sleep = (ms) => new Promise(r => setTimeout(r, ms))
 
 self.onmessage = async (ev) => {
@@ -119,6 +158,16 @@ self.onmessage = async (ev) => {
         post({ type: 'message', id: m.id, message: out })
         if (m.pace) await sleep(m.pace)
       }
+    } else if (m.type === 'squad') {
+      py.globals.get('k_squad_start')(m.id, JSON.stringify(m.categories || []), !!m.approve)
+      squadRun(m)
+    } else if (m.type === 'answer') {
+      py.globals.get('k_squad_answer')(m.id, !!m.approved, m.note || '')
+      const r = waiting.get(m.id); waiting.delete(m.id); if (r) r()
+    } else if (m.type === 'lint') {
+      post({ type: 'lint', req: m.req, result: JSON.parse(py.globals.get('k_lint')(m.prompt)) })
+    } else if (m.type === 'default_prompt') {
+      post({ type: 'default_prompt', req: m.req, result: py.globals.get('k_default_prompt')() })
     } else if (m.type === 'chat') {
       post({ type: 'chat', req: m.req, trace: JSON.parse(py.globals.get('k_chat')(m.sid, JSON.stringify(m.rules || []), m.user, m.message)) })
     } else if (m.type === 'variants') {
