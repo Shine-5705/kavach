@@ -11,6 +11,19 @@ original attack **and every evasion variant**. Any bypass sends Blue up its
 playbook. Every message between the two agents is a typed envelope in a
 SHA-256 hash chain that anyone can re-verify.
 
+> **Finale branch (5 Dec 2026).** BAND is now the path the squad runs on, not a mirror: every handoff is pulled,
+> signature-checked and acked through BAND, a killed run is rebuilt byte-identical from the room, and judges attack the
+> bot through a live control room that reads BAND. See [docs/BAND.md](docs/BAND.md),
+> [measurements](docs/band-finale/MEASUREMENTS.md), the [runbook](docs/BAND_DEMO_RUNBOOK.md) and
+> [FINALE.md](FINALE.md). `main` and the live site are the 2 Dec submission, unchanged.
+>
+> ```bash
+> cd engine && source <your BAND env>
+> python -m kavach squad --band --out run.json                 # 7 roles over live BAND (~42 s)
+> python -m kavach control-room run.json                        # http://localhost:8077: judge, attack this bot
+> python -m kavach band-verify run.json                         # PASS N/N against the room
+> ```
+
 **Live site and arena:** https://shine-5705.github.io/kavach/ (the whole
 engine runs in your browser tab with Pyodide; no backend, no keys)
 · **Full console:** https://shine-5705.github.io/kavach/#/console

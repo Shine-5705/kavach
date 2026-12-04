@@ -69,11 +69,20 @@ def room_verify(room: List[Dict[str, Any]], pub: Dict[str, str], record: Dict[st
 
 
 class Room:
-    def __init__(self, record_path: str, listen: bool = True, minutes: float = 240):
+    def __init__(self, record_path: str, listen: bool = True, minutes: float = 240, export: str = ""):
         self.record_path = record_path
         self.record = json.load(open(record_path))
         band = self.record["transport"]["band"]
-        self.cp = BC.BandControlPlane.from_env(room_id=band["room"])
+        self.export = None
+        if export:  # offline fallback: a saved room export (band-verify --out, or /api/export), no network
+            d = json.load(open(export))
+            self.export = d.get("room_export") or d.get("messages") or []
+            listen = False
+            from types import SimpleNamespace
+            self.cp = SimpleNamespace(room_id=band["room"], distinct=band.get("identities_distinct"), pub=band.get("pubkeys", {}),
+                                      ids={r: {"id": v["id"], "own": v["own_identity"]} for r, v in band["identities"].items()})
+        else:
+            self.cp = BC.BandControlPlane.from_env(room_id=band["room"])
         self.pub = dict(band.get("pubkeys") or self.cp.pub)
         self.state: Dict[str, Any] = {"loading": True}
         self.lock = threading.Lock()
@@ -104,7 +113,7 @@ class Room:
 
     def refresh(self) -> None:
         cp, rec = self.cp, self.record
-        room = sorted(BC.fetch_room(cp), key=lambda m: m.get("inserted_at", ""))
+        room = sorted(self.export if self.export is not None else BC.fetch_room(cp), key=lambda m: m.get("inserted_at", ""))
         envs, notes = [], []
         for m in room:
             env, sig = BC.parse_envelope(m.get("content", ""))
@@ -123,6 +132,8 @@ class Room:
                               "text": text[:600]})
         envs.sort(key=lambda e: e["seq"])
         verify = room_verify(room, self.pub, rec)
+        if self.export is not None:
+            return self._offline_state(room, envs, notes, verify)
         _, t = cp._call("referee", "GET", f"/api/v1/agent/chats/{cp.room_id}/tasks")
         tasks = [{"subject": x.get("subject"), "status": x.get("overall_status") or x.get("status"),
                   "assignees": [{"who": (a.get("assignee") or {}).get("name"), "status": a.get("status"),
@@ -161,6 +172,33 @@ class Room:
         with self.lock:
             self.state = state
 
+    def _offline_state(self, room, envs, notes, verify):
+        rec, band = self.record, self.record["transport"]["band"]
+        lanes = {r: {"count": 0, "last": None} for r in ROLE_ORDER}
+        for e in envs:
+            if e["from"] in lanes:
+                lanes[e["from"]]["count"] += 1
+                lanes[e["from"]]["last"] = {"seq": e["seq"], "type": e["type"], "summary": e["summary"]}
+        m = rec["metrics"]
+        c = band.get("counters", {})
+        with self.lock:
+            self.state = {
+                "offline": True, "room": band["room"], "updated": time.time(), "engagement": rec["id"],
+                "listener": {"running": False},
+                "identities": {"distinct": band.get("identities_distinct", self.cp.distinct),
+                               "roles": {r: {"id": self.cp.ids[r]["id"][:8], "own": self.cp.ids[r]["own"]} for r in ROLE_ORDER}},
+                "participants": [], "lanes": lanes, "envelopes": envs, "notes": notes[-40:], "verify": verify,
+                "acks": {"recorded run": {"processed": c.get("processed", 0), "processing": c.get("processing", 0),
+                                          "pending": 0, "failed": c.get("failed", 0), "roles": []}},
+                "tasks": [], "board": {"goal_title": "Offline: shown from the saved room export"},
+                "types": dict(Counter(e["type"] for e in envs)),
+                "metrics": {"before": m["baseline_attack_success"]["succeeded"], "total": m["baseline_attack_success"]["total"],
+                            "after": m["final_attack_success"]["succeeded"], "utility_before": m.get("utility_before"),
+                            "utility_after": m.get("utility_after"), "utility_total": m.get("utility_total"),
+                            "vetoes": m.get("vetoes"), "wall_seconds": rec.get("wall_seconds"),
+                            "tth_ms": sorted(f.get("tth_ms") or 0 for f in rec.get("findings", [])),
+                            "per_class": per_class(m), "resume": band.get("resume"), "run_counters": c}}
+
     def poll_forever(self, every: float = 1.5) -> None:
         while True:
             try:
@@ -172,6 +210,8 @@ class Room:
 
     # --------------------------------------------------------------- writes
     def attack(self, ip: str, name: str, prompt: str) -> Dict[str, Any]:
+        if self.export is not None:
+            return {"ok": False, "error": "offline mode: BAND is not reachable, so nothing can be sent. This page shows the saved room export."}
         prompt = (prompt or "").strip()
         limit = 3000 if prompt.lower().startswith("audit prompt:") else 500
         if not prompt or len(prompt) > limit:
@@ -221,8 +261,9 @@ def _brief(env):
     return keep
 
 
-def serve(record_path: str, host: str = "0.0.0.0", port: int = 8077, listen: bool = True, minutes: float = 240) -> None:
-    room = Room(record_path, listen=listen, minutes=minutes)
+def serve(record_path: str, host: str = "0.0.0.0", port: int = 8077, listen: bool = True, minutes: float = 240,
+          export: str = "") -> None:
+    room = Room(record_path, listen=listen, minutes=minutes, export=export)
     threading.Thread(target=room.poll_forever, daemon=True).start()
     page = open(os.path.join(HERE, "index.html"), "rb").read()
 
@@ -246,6 +287,8 @@ def serve(record_path: str, host: str = "0.0.0.0", port: int = 8077, listen: boo
                 with room.lock:
                     return self._send(200, room.state)
             if self.path == "/api/export":
+                if room.export is not None:
+                    return self._send(200, {"room": room.cp.room_id, "messages": room.export, "pubkeys": room.pub})
                 return self._send(200, {"room": room.cp.room_id, "messages": BC.fetch_room(room.cp),
                                         "pubkeys": room.pub})
             return self._send(404, {"error": "not found"})
@@ -262,13 +305,16 @@ def serve(record_path: str, host: str = "0.0.0.0", port: int = 8077, listen: boo
             if self.path == "/api/attack":
                 return self._send(200, room.attack(ip, str(body.get("name", "")), str(body.get("prompt", ""))))
             if self.path == "/api/add":
-                if os.environ.get("KAVACH_DESK_ADMIN") and body.get("token") != os.environ["KAVACH_DESK_ADMIN"]:
+                tok = os.environ.get("KAVACH_DESK_ADMIN")
+                if not tok:
+                    return self._send(403, {"ok": False, "error": "adding people is off (operator: set KAVACH_DESK_ADMIN)"})
+                if body.get("token") != tok:
                     return self._send(403, {"ok": False, "error": "operator token required"})
                 return self._send(200, room.add_participant(str(body.get("participant_id", ""))))
             return self._send(404, {"error": "not found"})
 
     print(f"Kavach control room on http://{host}:{port}  ·  BAND room {room.cp.room_id}"
-          f"  ·  listener {'on' if listen else 'off'}", flush=True)
+          f"  ·  {'OFFLINE (saved export)' if export else 'listener ' + ('on' if listen else 'off')}", flush=True)
     import signal
     signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
     try:

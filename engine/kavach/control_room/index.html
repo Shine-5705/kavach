@@ -135,7 +135,8 @@ function metric(k,v){return `<div class="metric"><div class="k">${k}</div><div c
 function render(s){
   if(s.loading){return}
   $("room").textContent="room "+s.room.slice(0,8)+" · "+s.engagement;
-  const age=(Date.now()/1000-s.updated)|0; $("dot").className="dot"+(age<15?" on":""); $("livetxt").textContent=(age<15?"live":"stale "+age+"s")+(s.listener.running?" · squad listening":" · listener off");
+  const age=(Date.now()/1000-s.updated)|0; $("dot").className="dot"+(age<15?" on":""); $("livetxt").textContent=s.offline?"OFFLINE · saved BAND export, nothing is sent":(age<15?"live":"stale "+age+"s")+(s.listener.running?" · squad listening":" · listener off");
+  if(s.offline){$("dot").className="dot";$("go").disabled=true;$("go").textContent="Offline: BAND not reachable"}
   const v=s.verify, ok=v.verdict==="PASS"; $("badge").className="badge "+(ok?"pass":"fail"); $("badge").querySelector(".seal").textContent=ok?"✓":"!";
   $("badgetxt").textContent=`${v.signed} signed envelopes · chain ${v.chain_ok?"intact":"BROKEN"} · record ${v.record_matched}/${v.record_total}`+(v.rejected.length?` · ${v.rejected.length} forged rejected`:"");
   const m=s.metrics, tth=m.tth_ms.length?(m.tth_ms[m.tth_ms.length>>1]/1000).toFixed(1)+"<small> s median</small>":"—";

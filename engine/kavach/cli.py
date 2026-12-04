@@ -73,6 +73,7 @@ def main(argv=None) -> int:
     cr.add_argument("--host", default="0.0.0.0")
     cr.add_argument("--no-listener", action="store_true", help="do not start band-room alongside")
     cr.add_argument("--minutes", type=float, default=240)
+    cr.add_argument("--from-export", default="", help="offline fallback: serve a saved room export, no network")
     a = sub.add_parser("adal-pr", help="draft the remediation PR with AdaL")
     a.add_argument("record")
     v = sub.add_parser("verify", help="re-verify the hash chain of a saved engagement")
@@ -109,7 +110,7 @@ def main(argv=None) -> int:
 
     if args.cmd == "control-room":
         from .control_room import serve
-        serve(args.record, args.host, args.port, listen=not args.no_listener, minutes=args.minutes)
+        serve(args.record, args.host, args.port, listen=not args.no_listener, minutes=args.minutes, export=args.from_export)
         return 0
     if args.cmd in ("band-verify", "band-room"):
         from . import band_cli

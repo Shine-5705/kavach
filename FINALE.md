@@ -19,6 +19,9 @@
 | LLM-backed target | Same tools, same SQLite database and same guard hooks, but an LLM decides. It works with any OpenAI-compatible endpoint. The recorded runs use open-weight models on local llama.cpp, so there's no key and no data egress. | `engine/kavach/target/llm.py`, `runs/` |
 | Bring your own prompt | An offline prompt review that runs in the browser, plus `kavach probe`, which runs the full attack set against your prompt on a real model. | `engine/kavach/byop.py`, console `#/console/prompt` |
 | BAND as the control plane | Each envelope is posted by its sender's BAND identity and @mentions the recipient. The recipient pulls it from the room, claims it (`processing`), checks the hash and the Ed25519 signature, and only then acks it (`processed`). On a bad message it marks `failed` and the run stops. The Monitor reproduces findings and closes them from the copies it received through BAND. See [BAND.md](docs/BAND.md) | `adapters/band_control.py` |
+| Resume from BAND | Kill the squad mid-run; `squad --resume <room>` rebuilds every envelope byte-identical from the room, recovers un-acked messages from BAND's queue and finishes (recorded: 40/40 rebuilt, 1 recovered, band-verify 89/89) | `docs/band-finale/resilience/` |
+| Judge control room | `kavach control-room`: a live page over the BAND room (lanes, transcript re-verified per row, BAND-VERIFY badge, ack queues, task board). Judges attack the bot or audit their own prompt with no BAND account; the prompt is relayed into the room and answered with signed envelopes in 4 to 6 s. Offline mode serves a saved export | `engine/kavach/control_room/` |
+| Measured | 3 live runs: 41.9 s mean (stdev 1.0), 0/15 attacks after in every run, utility 10/10, 0 failed acks; time to harden per finding 2.7 to 5.8 s | `docs/band-finale/MEASUREMENTS.md` |
 
 All of this comes on top of what was already there: the in-browser engine with no keys, the real SQLite target, the real SQL code fix (with the diff and a Finch re-audit), evasion-variant retests and the tamper-evident chain.
 
@@ -26,7 +29,7 @@ All of this comes on top of what was already there: the in-browser engine with n
 
 ```bash
 cd engine
-python -m unittest discover -s tests                        # 27 tests
+python -m unittest discover -s tests                        # 40 tests
 python -m kavach squad --approve auto --out squad.json --pdf squad.pdf
 python -m kavach gate --policy ../policy/kavach-policy.json   # exit 1 if anything lands
 python -m kavach lint-prompt ../docs/hardened-prompt.txt
