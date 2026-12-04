@@ -87,7 +87,7 @@ def main(argv=None) -> int:
         for role, v in cp.ids.items():
             if v["id"] not in seen:
                 seen[v["id"]] = cp._call(role, "GET", "/api/v1/agent/me")[1].get("data", {}).get("handle", "?")
-            print(f"{role:<9} {seen[v['id']]:<36} {'own identity' if v['own'] else 'side fallback'}")
+            print(f"{role:<9} {seen[v['id']]:<36} {'own identity' if v['own'] else 'shared with its side'}")
         print(f"{cp.distinct} distinct BAND identities for 7 roles; human in room: {cp.human_id or 'not set'}")
         return 0
     if args.cmd == "band-check":

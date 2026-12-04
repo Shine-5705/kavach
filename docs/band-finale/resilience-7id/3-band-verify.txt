@@ -1,0 +1,6 @@
+  ok  seq   1 HELLO     band:f982b28a-8fd2-47f2-bcc4-f896b667b83a
+  ok  seq   2 HELLO     band:adfa796f-865d-4001-886c-606e9b414433
+  ok  seq   3 HELLO     band:5f449b8e-2295-46ac-9103-cd3a83170153
+  ... 86 more
+PASS: 89/89 envelopes in BAND room 58bdcf8e-4da8-4e32-8ee9-16282e6da23e match the local hash chain; room chain intact; 0 rejected; 0 missing
+room export + verification: /workspace/diwali/kavach/docs/band-finale/resilience-7id/3-band-verify.json

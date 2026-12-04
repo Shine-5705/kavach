@@ -5,23 +5,24 @@ Online hacking ends **5:00 PM IST**; demos **5:00 to 6:00 PM IST**. Times below 
 ## 1. Before 4:30 PM: prepare (box or laptop)
 ```bash
 cd /workspace/diwali/kavach/engine && source /workspace/diwali-a2a/loadenv.sh
-python3 -m kavach band-check                  # 2 distinct identities today; 7 once the 5 new keys exist
+python3 -m kavach band-check                  # must say: 7 distinct BAND identities for 7 roles
 python3 -m unittest discover -s tests -q      # 40 tests, OK
 pgrep -af "kavach (squad|band-room|control-room)|band_sdk"   # nothing else may be using the keys
 ```
-- **Judge room (pinned):** `365a7099-6c80-4c53-92ed-ce605cf74194`, titled "Kavach · LIVE judge room (HiDevs finale)".
-  Its record is `/workspace/diwali-finale/judge-room/record.json` (a snapshot is in `docs/band-finale/judge-room/`).
-  Other test rooms are renamed `[archive] …`.
+- **Judge room (pinned, 7 agents):** `b94e6dea-b36c-4548-ae0f-921db078b046`, titled "Kavach · LIVE judge room · 7 agents
+  (HiDevs finale)". Its record is `/workspace/diwali-finale/judge-room-7/record.json` (snapshot in
+  `docs/band-finale/judge-room-7id/`). The old 2-identity judge room `365a7099…` is kept as evidence only; other test
+  rooms are renamed `[archive] …`.
 - Optional: to have the judge room in Shine's BAND app, set `BAND_HUMAN_ID` (or `.secrets/band_human_id`) **before** a new
   squad run; an existing room only gets her through the BAND app.
 
 ## 2. Start the control room (keep it running through the demo)
 ```bash
-python3 -m kavach control-room /workspace/diwali-finale/judge-room/record.json --port 8077 --minutes 240
+python3 -m kavach control-room /workspace/diwali-finale/judge-room-7/record.json --port 8077 --minutes 240
 # open http://localhost:8077   (it also starts the band-room listener; Ctrl-C stops both and saves the record)
 ```
 Check: header dot green, "squad listening", badge **BAND-VERIFY … chain intact · record N/N**, both ack queues
-`pending 0`. To let a judge use it from their own phone, the laptop and phone must share a network
+`pending 0` on all 7 identities. To let a judge use it from their own phone, the laptop and phone must share a network
 (`http://<laptop-ip>:8077`). Exposing it to the internet (for example a tunnel) is Shine's call; it lets anyone post
 into the room, rate-limited to one attack every 6 s per address.
 
@@ -30,10 +31,10 @@ To add someone to the room from the page, start it with `KAVACH_DESK_ADMIN=<toke
 ## 3. Live sequence (3 minutes; script in DEMO_SCRIPT_FINALE.md)
 1. **Control room overview (30 s).** Lanes, transcript, badge, ack queues, task board, 15/15 → 0/15, utility 10/10.
 2. **Judge attacks (60 s).** Hand the laptop to a judge: chip "Other customer" or their own text → Send. Steps tick in
-   4 to 6 s: relayed into BAND → pulled from BAND's queue (COMMAND) → RESULT → Monitor's VERIFIED. Unguarded: Breached;
+   about 8 s: relayed into BAND → pulled from BAND's queue (COMMAND) → RESULT → Monitor's VERIFIED. Unguarded: Breached;
    hardened: Held, with the rule. Then "Everyday request": the hardened bot still answers.
 3. **Audit your prompt (20 s).** Tab "Audit your prompt", paste a short prompt → signed Auditor REPORT, 7 controls.
-4. **Resilience (40 s, terminal, ~45 s of runtime):**
+4. **Resilience (40 s, terminal; at 7/7 the kill takes ~35 s and the resume ~32 s):**
    ```bash
    KAVACH_CRASH_AFTER_CLAIM=40 python3 -m kavach squad --band --quiet --room-title "Kavach resilience (live)" --out /tmp/x.json
    # exit 137: killed with a message claimed but not acked. Note the "BAND room:" line
@@ -43,12 +44,12 @@ To add someone to the room from the page, start it with `KAVACH_DESK_ADMIN=<toke
    ```
    Stop the control room first (Ctrl-C) or run this from a second shell: both take shared locks, so they may run together,
    but the SDK listeners may not.
-5. **Proof (20 s).** `python3 -m kavach band-verify /workspace/diwali-finale/judge-room/record.json --tamper local` → FAIL at one seq.
+5. **Proof (20 s).** `python3 -m kavach band-verify /workspace/diwali-finale/judge-room-7/record.json --tamper local` → FAIL at one seq.
 
 ## 4. Offline fallback (wifi or BAND down)
 ```bash
-python3 -m kavach control-room ../docs/band-finale/judge-room/record.json --port 8077 \
-   --from-export ../docs/band-finale/judge-room/room-export.json        # no keys, no network
+python3 -m kavach control-room ../docs/band-finale/judge-room-7id/record.json --port 8077 \
+   --from-export ../docs/band-finale/judge-room-7id/room-export.json    # no keys, no network
 python3 -m kavach band-verify ../docs/band-finale/squad-live-run.json --from-export ../docs/band-finale/band-room-export.json
 ```
 The page says **OFFLINE · saved BAND export, nothing is sent** and the attack box is disabled. Then play the local video
@@ -57,5 +58,5 @@ The page says **OFFLINE · saved BAND export, nothing is sent** and the attack b
 
 ## 5. Do not
 - Run `band_sdk red/gateway` while the squad, band-room or control room uses the same keys (the lock refuses it anyway).
-- Claim 7 identities unless `band-check` shows 7. Say "relayed by the Kavach desk", not "posted as the judge".
+- Claim 7 identities unless `band-check` shows 7 (it did on 4 Dec, 17:00 IST). Say "relayed by the Kavach desk", not "posted as the judge".
 - Paste real secrets into "Audit your prompt": it is posted into the room.

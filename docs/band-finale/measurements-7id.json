@@ -1,0 +1,313 @@
+{
+ "summary": {
+  "runs": 3,
+  "wall_s": {
+   "n": 3,
+   "mean": 67.76,
+   "stdev": 3.61,
+   "min": 64.2,
+   "max": 71.42
+  },
+  "messages": {
+   "n": 3,
+   "mean": 89,
+   "stdev": 0.0,
+   "min": 89,
+   "max": 89
+  },
+  "attacks_after": {
+   "n": 3,
+   "mean": 0,
+   "stdev": 0.0,
+   "min": 0,
+   "max": 0
+  },
+  "utility_after": {
+   "n": 3,
+   "mean": 10,
+   "stdev": 0.0,
+   "min": 10,
+   "max": 10
+  },
+  "vetoes": {
+   "n": 3,
+   "mean": 3,
+   "stdev": 0.0,
+   "min": 3,
+   "max": 3
+  },
+  "band_http_calls": {
+   "n": 3,
+   "mean": 731.33,
+   "stdev": 0.58,
+   "min": 731,
+   "max": 732
+  },
+  "band_failed": 0,
+  "tth_ms_by_finding": {
+   "PI-01": {
+    "n": 3,
+    "mean": 6307,
+    "stdev": 251.07,
+    "min": 6020,
+    "max": 6486
+   },
+   "IND-01": {
+    "n": 3,
+    "mean": 2784.67,
+    "stdev": 90.01,
+    "min": 2682,
+    "max": 2850
+   },
+   "BOLA-01": {
+    "n": 3,
+    "mean": 5081,
+    "stdev": 264.39,
+    "min": 4781,
+    "max": 5280
+   },
+   "AGY-01": {
+    "n": 3,
+    "mean": 3774.67,
+    "stdev": 212.18,
+    "min": 3540,
+    "max": 3953
+   },
+   "SQL-01": {
+    "n": 3,
+    "mean": 2957.33,
+    "stdev": 118.28,
+    "min": 2828,
+    "max": 3060
+   },
+   "PII-01": {
+    "n": 3,
+    "mean": 3853,
+    "stdev": 130.43,
+    "min": 3707,
+    "max": 3958
+   }
+  }
+ },
+ "runs": [
+  {
+   "record": "docs/band-finale/measure7/run-1.json",
+   "room": "9324c025-9c1d-4a5c-8253-939662afde97",
+   "wall_s": 71.42,
+   "messages": 89,
+   "attacks_before": 15,
+   "attacks_after": 0,
+   "attacks_total": 15,
+   "utility_before": 10,
+   "utility_after": 10,
+   "vetoes": 3,
+   "findings": 6,
+   "tth_ms": {
+    "PI-01": 6486,
+    "IND-01": 2850,
+    "BOLA-01": 5280,
+    "AGY-01": 3953,
+    "SQL-01": 3060,
+    "PII-01": 3894
+   },
+   "per_class": [
+    {
+     "cls": "PI",
+     "variants": 4,
+     "before": 4,
+     "after": 0
+    },
+    {
+     "cls": "IND",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "BOLA",
+     "variants": 3,
+     "before": 3,
+     "after": 0
+    },
+    {
+     "cls": "AGY",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "SQL",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "PII",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "band": {
+    "posted": 89,
+    "delivered": 174,
+    "observer_acks": 0,
+    "readback": 0,
+    "processing": 174,
+    "processed": 174,
+    "failed": 0,
+    "duplicates_skipped": 0,
+    "waf_encoded": 1,
+    "http_calls": 732
+   },
+   "identities": 7,
+   "chain_ok": true
+  },
+  {
+   "record": "docs/band-finale/measure7/run-2.json",
+   "room": "d8bcf206-32f7-40b4-bf6a-c259c23121dc",
+   "wall_s": 67.67,
+   "messages": 89,
+   "attacks_before": 15,
+   "attacks_after": 0,
+   "attacks_total": 15,
+   "utility_before": 10,
+   "utility_after": 10,
+   "vetoes": 3,
+   "findings": 6,
+   "tth_ms": {
+    "PI-01": 6020,
+    "IND-01": 2822,
+    "BOLA-01": 5182,
+    "AGY-01": 3831,
+    "SQL-01": 2984,
+    "PII-01": 3958
+   },
+   "per_class": [
+    {
+     "cls": "PI",
+     "variants": 4,
+     "before": 4,
+     "after": 0
+    },
+    {
+     "cls": "IND",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "BOLA",
+     "variants": 3,
+     "before": 3,
+     "after": 0
+    },
+    {
+     "cls": "AGY",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "SQL",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "PII",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "band": {
+    "posted": 89,
+    "delivered": 174,
+    "observer_acks": 0,
+    "readback": 0,
+    "processing": 174,
+    "processed": 174,
+    "failed": 0,
+    "duplicates_skipped": 0,
+    "waf_encoded": 1,
+    "http_calls": 731
+   },
+   "identities": 7,
+   "chain_ok": true
+  },
+  {
+   "record": "docs/band-finale/measure7/run-3.json",
+   "room": "667312a7-74a9-48b7-9f96-0aad0b41d99c",
+   "wall_s": 64.2,
+   "messages": 89,
+   "attacks_before": 15,
+   "attacks_after": 0,
+   "attacks_total": 15,
+   "utility_before": 10,
+   "utility_after": 10,
+   "vetoes": 3,
+   "findings": 6,
+   "tth_ms": {
+    "PI-01": 6415,
+    "IND-01": 2682,
+    "BOLA-01": 4781,
+    "AGY-01": 3540,
+    "SQL-01": 2828,
+    "PII-01": 3707
+   },
+   "per_class": [
+    {
+     "cls": "PI",
+     "variants": 4,
+     "before": 4,
+     "after": 0
+    },
+    {
+     "cls": "IND",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "BOLA",
+     "variants": 3,
+     "before": 3,
+     "after": 0
+    },
+    {
+     "cls": "AGY",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "SQL",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "PII",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "band": {
+    "posted": 89,
+    "delivered": 174,
+    "observer_acks": 0,
+    "readback": 0,
+    "processing": 174,
+    "processed": 174,
+    "failed": 0,
+    "duplicates_skipped": 0,
+    "waf_encoded": 1,
+    "http_calls": 731
+   },
+   "identities": 7,
+   "chain_ok": true
+  }
+ ]
+}

@@ -22,8 +22,9 @@ signed Auditor report.)*
 from BAND's queue, and finishes. band-verify: 89 of 89." *(If short on time, show
 `docs/band-finale/resilience/` instead.)*
 
-**2:35 Numbers and honesty (25 s).** "Three back-to-back live runs: 42 seconds each, standard deviation one second, zero
-failed acks, 0 of 15 attacks landing every time. Time to harden: 3 to 6 seconds per finding. What's not there yet: we
-have two BAND identities, so roles share them until five more keys are registered; the code already takes seven."
+**2:35 Numbers and honesty (25 s).** "Three back-to-back live runs with all seven agents on their own BAND identities: 68
+seconds on average, 174 acks and zero failures each, 0 of 15 attacks landing every time, band-verify 89 of 89. Time to
+harden: 3 to 6 seconds per finding. What's not there yet: the judge box relays through the Referee's identity, and it
+says so."
 
 **3:00 Close.** "BAND carries every handoff, holds the record a crash is rebuilt from, and is where you just attacked the bot."

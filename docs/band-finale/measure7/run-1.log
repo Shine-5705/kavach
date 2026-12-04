@@ -1,0 +1,5 @@
+BAND control plane: 7 distinct agent identities for 7 roles
+BAND room: 9324c025-9c1d-4a5c-8253-939662afde97
+BAND: room 9324c025-9c1d-4a5c-8253-939662afde97 · posted 89 · delivered+acked 174 (processing 174, processed 174, duplicates skipped 0, failed 0) · readback 0 · 732 API calls
+
+chain verified · 89 messages · attacks 15/15 -> 0/15 · utility 10/10 -> 10/10 · vetoes 3 · saved /workspace/diwali-finale/measure7/run-1.json

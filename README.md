@@ -19,7 +19,7 @@ SHA-256 hash chain that anyone can re-verify.
 >
 > ```bash
 > cd engine && source <your BAND env>
-> python -m kavach squad --band --out run.json                 # 7 roles over live BAND (~42 s)
+> python -m kavach squad --band --out run.json                 # 7 roles, 7 BAND agents, live (~65 s)
 > python -m kavach control-room run.json                        # http://localhost:8077: judge, attack this bot
 > python -m kavach band-verify run.json                         # PASS N/N against the room
 > ```

@@ -21,9 +21,14 @@ keep_prefix = {k[:8] for k in keep}
 cp = BandControlPlane.from_env()
 seen = {}
 for role in ("referee", "injector"):
-    _, d = cp._call(role, "GET", "/api/v1/agent/chats")
-    for c in d.get("data", []):
-        seen.setdefault(c["id"], (role, c))
+    page = 1
+    while True:
+        _, d = cp._call(role, "GET", f"/api/v1/agent/chats?page={page}")
+        for c in d.get("data", []):
+            seen.setdefault(c["id"], (role, c))
+        if page >= (d.get("metadata") or {}).get("total_pages", 1):
+            break
+        page += 1
 for rid, (role, c) in sorted(seen.items(), key=lambda x: x[1][1].get("inserted_at", "")):
     t = c.get("title") or ""
     if rid[:8] in keep_prefix or t.startswith("[archive]"):

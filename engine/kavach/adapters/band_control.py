@@ -143,6 +143,8 @@ class BandControlPlane:
             if not (i and k):
                 raise BandError(f"no BAND identity for {r}: set BAND_{r.upper()}_ID/KEY or BAND_{SIDE[r].upper()}_ID/KEY")
             ids[r] = {"id": i, "key": k, "own": own}
+        for r, v in ids.items():  # an identity no other role uses is the role's own (Injector = Red, Referee = Blue at 7/7)
+            v["own"] = sum(1 for x in ids.values() if x["id"] == v["id"]) == 1
         kw.setdefault("room_id", os.environ.get("BAND_ROOM_ID"))
         kw.setdefault("human_id", os.environ.get("BAND_HUMAN_ID"))
         return cls(ids, **kw)
@@ -259,11 +261,17 @@ class BandControlPlane:
             upd = {"comment": env["summary"]}
         if upd:
             self._soft(role, "POST", f"/api/v1/agent/chats/{self.room_id}/tasks/{tid}", upd)
+            roles = self.__dict__.setdefault("task_roles", {}).setdefault(th, {})
             owner = getattr(self, "task_owner", {}).get(th)
-            if t == P.VERIFIED and owner and self.ids[owner]["id"] != self.ids[role]["id"]:
-                # the finder signs off too, so the board's overall status reads completed
-                self._soft(owner, "POST", f"/api/v1/agent/chats/{self.room_id}/tasks/{tid}",
-                           {"status": "completed", "comment": "Retest confirms every variant is blocked"})
+            if owner:
+                roles.setdefault(self.ids[owner]["id"], owner)
+            roles.setdefault(self.ids[role]["id"], role)
+            if t == P.VERIFIED:
+                # every agent that worked the task signs off, so BAND's overall status reads completed
+                for ident, r in roles.items():
+                    if ident != self.ids[role]["id"]:
+                        self._soft(r, "POST", f"/api/v1/agent/chats/{self.room_id}/tasks/{tid}",
+                                   {"status": "completed", "comment": "Retest confirms every variant is blocked"})
             self.counters["board_updates"] = self.counters.get("board_updates", 0) + 1
 
     def _add(self, role: str, participant_id: str) -> Dict[str, Any]:
@@ -385,6 +393,11 @@ class BandControlPlane:
         for task in t.get("data", []):
             th = task["subject"].split(":")[0]
             self.__dict__.setdefault("tasks", {})[th] = task["id"]
+            by_id = {v["id"]: r for r, v in self.ids.items()}
+            for a in task.get("assignments", []):
+                r = by_id.get((a.get("assignee") or {}).get("id"))
+                if r:
+                    self.__dict__.setdefault("task_roles", {}).setdefault(th, {})[self.ids[r]["id"]] = r
         for e in envs.values():
             if e["env"]["type"] == P.FINDING and e["env"].get("thread"):
                 self.__dict__.setdefault("task_owner", {})[e["env"]["thread"]] = e["env"]["from"]
