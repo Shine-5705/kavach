@@ -91,7 +91,7 @@
  },
  "runs": [
   {
-   "record": "/workspace/diwali-finale/measure2/run-1.json",
+   "record": "docs/band-finale/measure/run-1.json",
    "room": "cecc122d-3257-4c05-8380-46b26875891b",
    "wall_s": 42.2,
    "messages": 89,
@@ -164,7 +164,7 @@
    "chain_ok": true
   },
   {
-   "record": "/workspace/diwali-finale/measure2/run-2.json",
+   "record": "docs/band-finale/measure/run-2.json",
    "room": "caa157cc-d081-4504-91b1-d87bd00237c8",
    "wall_s": 42.67,
    "messages": 89,
@@ -237,7 +237,7 @@
    "chain_ok": true
   },
   {
-   "record": "/workspace/diwali-finale/measure2/run-3.json",
+   "record": "docs/band-finale/measure/run-3.json",
    "room": "0deabb5a-e8e0-448f-9a3b-5634309dec71",
    "wall_s": 40.76,
    "messages": 89,

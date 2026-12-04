@@ -1,0 +1,5 @@
+BAND control plane: 2 distinct agent identities for 7 roles
+BAND room: cecc122d-3257-4c05-8380-46b26875891b
+BAND: room cecc122d-3257-4c05-8380-46b26875891b · posted 89 · delivered+acked 89 (processing 89, processed 89, duplicates skipped 0, failed 0) · readback 42 · 511 API calls
+
+chain verified · 89 messages · attacks 15/15 -> 0/15 · utility 10/10 -> 10/10 · vetoes 3 · saved /workspace/diwali-finale/measure2/run-1.json
