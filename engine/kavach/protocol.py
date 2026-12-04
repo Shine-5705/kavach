@@ -12,7 +12,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
-PROTOCOL = "kavach.a2a/0.1"
+PROTOCOL = "kavach.a2a/0.2"  # 0.2 adds the specialist-roster types below; 0.1 records still verify
 GENESIS = "0" * 64
 
 # Message types, in the order an engagement normally uses them.
@@ -27,9 +27,16 @@ RESULT = "RESULT"          # Red -> Blue: blocked or bypassed, per variant
 VERIFIED = "VERIFIED"      # Blue -> Red: finding closed, proven by retest
 UTILITY = "UTILITY"        # Red -> Blue: benign-traffic check after patching
 REPORT = "REPORT"          # Blue -> all: final posture report
+# 0.2: specialist roster (recon, injector, social engineer, monitor, patcher, auditor, referee)
+PLAN = "PLAN"              # Recon -> squad: target map and who attacks what
+CONFIRM = "CONFIRM"        # Monitor -> Patcher: breach independently reproduced on a fresh target
+PROPOSE = "PROPOSE"        # Patcher -> Auditor: candidate policy change, not yet deployed
+VETO = "VETO"              # Auditor -> Patcher: candidate rejected, it breaks real customer requests
+APPROVAL = "APPROVAL"      # Human -> Patcher: optional sign-off before a policy change ships
+SCORE = "SCORE"            # Referee -> all: per-finding score (rounds, vetoes, time to harden)
 
 TYPES = [HELLO, SCOPE, SCOPE_ACK, FINDING, TRIAGE, PATCH, RETEST, RESULT,
-         VERIFIED, UTILITY, REPORT]
+         VERIFIED, UTILITY, REPORT, PLAN, CONFIRM, PROPOSE, VETO, APPROVAL, SCORE]
 
 
 def canonical(obj: Any) -> str:

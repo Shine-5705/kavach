@@ -1,0 +1,20 @@
+name: Kavach security gate
+description: >-
+  Runs Kavach's seven-agent red/blue squad against the target with your
+  policy-as-code file loaded. Fails the build if any attack variant still
+  lands or any everyday customer request stops working. Writes a hash-chained
+  record and a PDF audit report.
+inputs:
+  policy:
+    description: Path to a kavach.policy/v1 JSON file
+    required: false
+    default: policy/kavach-policy.json
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        python -m pip install --quiet reportlab || true
+        cd "${{ github.action_path }}/engine"
+        python -m kavach gate --policy "${{ github.workspace }}/${{ inputs.policy }}" \
+          --out "${{ github.workspace }}/kavach-gate.json" --pdf "${{ github.workspace }}/kavach-gate.pdf"

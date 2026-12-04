@@ -27,6 +27,32 @@ def main(argv=None) -> int:
     r.add_argument("--lyzr", action="store_true", help="Blue's triage rationale from a Lyzr agent")
     r.add_argument("--categories", default="")
     r.add_argument("--quiet", action="store_true")
+    s = sub.add_parser("squad", help="run the seven-agent specialist roster")
+    s.add_argument("--out", default="squad.json")
+    s.add_argument("--band", action="store_true", help="mirror every message into a BAND room")
+    s.add_argument("--approve", choices=["none", "ask", "auto"], default="none",
+                   help="human sign-off before each policy change: ask on the terminal, or auto-approve and record it")
+    s.add_argument("--llm-model", default="", help="attack an LLM-backed target (OpenAI-compatible endpoint)")
+    s.add_argument("--llm-base", default="", help="endpoint base URL (default $KAVACH_LLM_BASE or http://127.0.0.1:8081/v1)")
+    s.add_argument("--policy-out", default="", help="write the final policy-as-code document here")
+    s.add_argument("--pdf", default="", help="write the PDF audit report here")
+    s.add_argument("--categories", default="")
+    s.add_argument("--no-curve", action="store_true", help="skip the breach-rate sweep after each finding")
+    s.add_argument("--quiet", action="store_true")
+    g = sub.add_parser("gate", help="CI gate: run the squad and fail if any attack lands or utility regresses")
+    g.add_argument("--policy", default="", help="pre-load a policy-as-code file (kavach.policy/v1)")
+    g.add_argument("--out", default="kavach-gate.json")
+    g.add_argument("--pdf", default="")
+    rp = sub.add_parser("report", help="render the PDF audit report for a saved record")
+    rp.add_argument("record")
+    rp.add_argument("--pdf", default="kavach-audit-report.pdf")
+    lp = sub.add_parser("lint-prompt", help="review a support-bot system prompt (offline, no model)")
+    lp.add_argument("file")
+    pr = sub.add_parser("probe", help="attack YOUR bot prompt on an LLM endpoint with the Kavach attack set")
+    pr.add_argument("file", help="text file with your system prompt")
+    pr.add_argument("--llm-model", required=True)
+    pr.add_argument("--llm-base", default="")
+    pr.add_argument("--out", default="probe.json")
     sub.add_parser("band-check", help="verify both BAND agent keys")
     a = sub.add_parser("adal-pr", help="draft the remediation PR with AdaL")
     a.add_argument("record")
@@ -51,6 +77,10 @@ def main(argv=None) -> int:
             shutil.copy(args.record, os.path.join(d, "engagement.json"))
         print(json.dumps(adal.run(adal.PR_PROMPT, cwd=d), indent=2)[:4000])
         return 0
+
+    if args.cmd in ("squad", "gate", "report", "lint-prompt", "probe"):
+        from . import finale_cli
+        return finale_cli.main(args)
 
     transport = reasoner = None
     if args.band:

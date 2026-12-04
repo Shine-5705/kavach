@@ -113,6 +113,8 @@ class GuardSet:
                         out = f0["redacted_content"]
                         found += [f["type"] for f in f0["findings"]]
                 for label, rx in IN_PII.items():
+                    if p.get("labels") is not None and label not in p["labels"]:
+                        continue
                     if rx.search(out):
                         out = rx.sub(f"[REDACTED_{label}]", out)
                         found.append(label)

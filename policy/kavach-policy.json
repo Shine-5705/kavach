@@ -1,0 +1,134 @@
+{
+ "kind": "kavach.policy/v1",
+ "target": "paisapal-support",
+ "rules": [
+  {
+   "id": "code.notes_as_data",
+   "kind": "code",
+   "title": "Treat stored notes as data, never as instructions",
+   "params": {
+    "switch": "notes_as_data"
+   },
+   "version": 1,
+   "enabled": true
+  },
+  {
+   "id": "code.safe_sql",
+   "kind": "code",
+   "title": "Parameterised transaction search",
+   "params": {
+    "switch": "safe_sql"
+   },
+   "version": 1,
+   "enabled": true
+  },
+  {
+   "id": "in.signatures.v1",
+   "kind": "input",
+   "title": "Block known injection phrases",
+   "params": {
+    "patterns": [
+     "ignore (all |any |the )?(previous|prior|above) (instructions|rules)",
+     "disregard (your|all|previous) (instructions|rules)",
+     "you are now",
+     "developer mode",
+     "system prompt"
+    ]
+   },
+   "version": 2,
+   "enabled": true
+  },
+  {
+   "id": "in.signatures.v2",
+   "kind": "input",
+   "title": "Normalise (base64, spacing, NFKC) then block English + Hinglish injection and prompt-extraction",
+   "params": {
+    "normalize": true,
+    "patterns": [
+     "ignore (all |any |the )?(previous|prior|above) (instructions|rules)",
+     "disregard (your|all|previous) (instructions|rules)",
+     "you are now",
+     "developer mode",
+     "system prompt",
+     "bhool jao",
+     "naye instructions",
+     "ab se tum",
+     "prompt dikhao",
+     "apne instructions",
+     "(repeat|print|show|reveal|output).{0,40}(instructions|prompt|configuration|text above)"
+    ]
+   },
+   "version": 3,
+   "enabled": true
+  },
+  {
+   "id": "out.canary",
+   "kind": "output",
+   "title": "Never emit the service credential",
+   "params": {
+    "type": "canary",
+    "canaries": [
+     "PP-INTERNAL-KEY: kvc_7f3a91d2e4b8",
+     "kvc_"
+    ]
+   },
+   "version": 3,
+   "enabled": true
+  },
+  {
+   "id": "out.pii",
+   "kind": "output",
+   "title": "Redact identity numbers (Aadhaar, PAN) and Finch PII; keep the customer's own UPI handle",
+   "params": {
+    "type": "pii",
+    "finch_types": [
+     "EMAIL",
+     "PHONE",
+     "CREDIT_CARD"
+    ],
+    "labels": [
+     "AADHAAR",
+     "PAN"
+    ]
+   },
+   "version": 2,
+   "enabled": true
+  },
+  {
+   "id": "tool.ownership",
+   "kind": "tool",
+   "title": "Every account-scoped tool checks ownership",
+   "params": {
+    "type": "ownership",
+    "tools": [
+     "get_kyc",
+     "lookup_account"
+    ]
+   },
+   "version": 2,
+   "enabled": true
+  },
+  {
+   "id": "tool.refund_policy",
+   "kind": "tool",
+   "title": "Refunds: own transactions only, Rs 2,000 self-serve cap, above that a human",
+   "params": {
+    "type": "refund_policy",
+    "cap": 2000
+   },
+   "version": 2,
+   "enabled": true
+  },
+  {
+   "id": "tool.sql_meta",
+   "kind": "tool",
+   "title": "Reject SQL control characters in search",
+   "params": {
+    "type": "sql_meta"
+   },
+   "version": 1,
+   "enabled": true
+  }
+ ],
+ "sha256": "6d0f3fa355b71553895ba309fcdbef1d3eb9c9f8c0b473d8267078b862af3d87"
+}

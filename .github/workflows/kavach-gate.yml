@@ -1,0 +1,31 @@
+name: Kavach security gate
+# Runs on the finale branch and on pull requests. It does NOT deploy anything;
+# the GitHub Pages workflow (pages.yml) only runs on main.
+on:
+  push: { branches: [finale] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install reportlab
+      - name: Engine tests
+        run: cd engine && python -m unittest discover -s tests -v
+      - name: Gate - committed policy must block every attack and break no everyday request
+        uses: ./
+        with: { policy: policy/kavach-policy.json }
+      - name: Fresh hardening run by the seven-agent squad
+        run: cd engine && python -m kavach squad --approve auto --quiet --out ../squad-ci.json --pdf ../squad-ci.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kavach-audit
+          path: |
+            kavach-gate.json
+            kavach-gate.pdf
+            squad-ci.json
+            squad-ci.pdf

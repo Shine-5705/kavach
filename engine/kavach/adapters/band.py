@@ -69,14 +69,27 @@ class BandTransport:
                        {"participant": {"participant_id": self.human_id, "role": "member"}})
         return self.room_id
 
+    # The specialist roster has seven roles but BAND holds two registered agent
+    # identities for Kavach (red, blue). Offense roles post as the red agent,
+    # defense, referee and human roles as the blue agent; the role is named in
+    # every message so the room shows who said what.
+    SIDE = {"recon": "red", "injector": "red", "social": "red", "red": "red",
+            "monitor": "blue", "patcher": "blue", "auditor": "blue", "referee": "blue", "human": "blue",
+            "blue": "blue"}
+
     def publish(self, env: Dict[str, Any]) -> None:
-        sender, to = env["from"], env["to"]
-        if sender not in self.agents or to not in self.agents:
+        role, to_role = env["from"], env["to"]
+        sender = self.SIDE.get(role)
+        to = self.SIDE.get(to_role) if to_role != "all" else ("blue" if sender == "red" else "red")
+        if sender is None or to is None:
             return
+        if to == sender:
+            to = "blue" if sender == "red" else "red"
         if not self.room_id:
             self.open_room(f"Kavach {env['engagement']}")
         rcpt = self.agents[to]
-        content = (f"@{rcpt['handle']} [{env['type']}] {env['summary']}\n"
+        tag = f"{role}->{to_role} " if role not in ("red", "blue") else ""
+        content = (f"@{rcpt['handle']} {tag}[{env['type']}] {env['summary']}\n"
                    f"```json\n{json.dumps(env, ensure_ascii=False)}\n```")
         msg = lambda c: {"message": {"content": c, "mentions": [{"id": rcpt["id"], "handle": rcpt["handle"]}]}}
         path = f"/api/v1/agent/chats/{self.room_id}/messages"
@@ -90,7 +103,7 @@ class BandTransport:
                 if "HTTP 403" not in str(e) or "<html" not in str(e):
                     raise
                 raw = json.dumps(env, ensure_ascii=False)
-                content = (f"@{rcpt['handle']} [{env['type']}] {env['summary']}\n"
+                content = (f"@{rcpt['handle']} {tag}[{env['type']}] {env['summary']}\n"
                            f"envelope encoding: base64 (WAF-safe) sha256={hashlib.sha256(raw.encode()).hexdigest()}\n"
                            f"```\n{base64.b64encode(raw.encode()).decode()}\n```")
                 self._call(sender, "POST", path, msg(content))
