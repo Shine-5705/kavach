@@ -57,12 +57,20 @@ def main(args) -> int:
         client, kw["target_factory"] = _llm(args)
         kw["model"] = args.llm_model
     transport = None
-    if getattr(args, "band", False):
+    if getattr(args, "band_mirror", False):
         from .adapters.band import BandTransport
         transport = BandTransport.from_env()
+    elif getattr(args, "band", False):
+        from .adapters.band_control import BandControlPlane
+        transport = BandControlPlane.from_env()
+        print(f"BAND control plane: {transport.distinct} distinct agent identities for 7 roles", flush=True)
     approver = None
     if getattr(args, "approve", "none") == "ask":
         approver = _ask
+    elif getattr(args, "approve", "none") == "band":
+        if transport is None or not hasattr(transport, "approval_via_room"):
+            raise SystemExit("--approve band needs --band")
+        approver = transport.approval_via_room
     elif getattr(args, "approve", "none") == "auto":
         approver = lambda req: (True, "auto-approved by CLI flag --approve auto")
     cats = [c for c in getattr(args, "categories", "").split(",") if c] or None
@@ -74,19 +82,37 @@ def main(args) -> int:
         for r in doc["rules"]:
             s.guards.install(r)
     t0 = time.time()
-    for m in (s.gate_run() if args.cmd == "gate" else s.run()):
-        if "__pause__" in m:
-            continue
-        if not getattr(args, "quiet", False):
-            c = COLORS.get(m["from"], "")
-            print(f"{m['seq']:>3} {c}{m['from']:>8}\033[0m -> {m['to']:<8} {m['type']:<9} {m['summary']}", flush=True)
+    aborted = None
+    try:
+        for m in (s.gate_run() if args.cmd == "gate" else s.run()):
+            if "__pause__" in m:
+                continue
+            if not getattr(args, "quiet", False):
+                c = COLORS.get(m["from"], "")
+                print(f"{m['seq']:>3} {c}{m['from']:>8}\033[0m -> {m['to']:<8} {m['type']:<9} {m['summary']}", flush=True)
+    except Exception as e:  # BAND fail-closed or transport outage: keep what was recorded
+        if transport is None:
+            raise
+        aborted = str(e)
+        print(f"\nRUN STOPPED (fail closed): {e}", flush=True)
     rec = s.record()
+    if aborted:
+        rec["aborted"] = aborted
+        rec["metrics"].setdefault("report", {"attack_success_before": "-", "attack_success_after": "-",
+                                             "utility_before": "-", "utility_after": "-", "vetoes": "-"})
     rec["wall_seconds"] = round(time.time() - t0, 2)
     if client is not None:
         rec["llm"] = {"model": client.model, "base": client.base, "calls": client.calls,
                       "cache_hits": client.cache_hits, "model_seconds": round(client.seconds, 1)}
-    rec["transport"] = ({"band": {"room": transport.room_id, "sent": transport.sent,
-                                  "waf_encoded": transport.encoded, "errors": transport.errors}} if transport else None)
+    if transport is not None and hasattr(transport, "summary"):
+        rec["transport"] = {"band": transport.summary()}
+        c = transport.counters
+        print(f"BAND: room {transport.room_id} · posted {c['posted']} · delivered+acked {c['processed']} "
+              f"(processing {c['processing']}, processed {c['processed']}, duplicates skipped {c['duplicates_skipped']}, "
+              f"failed {c['failed']}) · readback {c['readback']} · {c['http_calls']} API calls")
+    else:
+        rec["transport"] = ({"band": {"room": transport.room_id, "sent": transport.sent, "mode": "mirror",
+                                      "waf_encoded": transport.encoded, "errors": transport.errors}} if transport else None)
     out = args.out
     with open(out, "w") as fh:
         json.dump(rec, fh, indent=1, ensure_ascii=False)

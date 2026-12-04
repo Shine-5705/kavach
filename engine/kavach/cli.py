@@ -29,8 +29,9 @@ def main(argv=None) -> int:
     r.add_argument("--quiet", action="store_true")
     s = sub.add_parser("squad", help="run the seven-agent specialist roster")
     s.add_argument("--out", default="squad.json")
-    s.add_argument("--band", action="store_true", help="mirror every message into a BAND room")
-    s.add_argument("--approve", choices=["none", "ask", "auto"], default="none",
+    s.add_argument("--band", action="store_true", help="run the squad over BAND (control plane: post, pull, verify, ack)")
+    s.add_argument("--band-mirror", action="store_true", help="old 19 Nov behaviour: write-only mirror into BAND")
+    s.add_argument("--approve", choices=["none", "ask", "auto", "band"], default="none",
                    help="human sign-off before each policy change: ask on the terminal, or auto-approve and record it")
     s.add_argument("--llm-model", default="", help="attack an LLM-backed target (OpenAI-compatible endpoint)")
     s.add_argument("--llm-base", default="", help="endpoint base URL (default $KAVACH_LLM_BASE or http://127.0.0.1:8081/v1)")
@@ -54,6 +55,15 @@ def main(argv=None) -> int:
     pr.add_argument("--llm-base", default="")
     pr.add_argument("--out", default="probe.json")
     sub.add_parser("band-check", help="verify both BAND agent keys")
+    bv = sub.add_parser("band-verify", help="fetch the BAND room and check it against the kavach.a2a hash chain")
+    bv.add_argument("record")
+    bv.add_argument("--tamper", choices=["none", "local", "live"], default="none",
+                    help="local: edit one fetched message before checking; live: post a forged envelope into the room")
+    bv.add_argument("--out", default="")
+    br = sub.add_parser("band-room", help="keep the squad listening in its BAND room for @referee commands and judge attacks")
+    br.add_argument("record")
+    br.add_argument("--minutes", type=float, default=30)
+    br.add_argument("--add", default="", help="comma-separated BAND participant ids (e.g. a judge) to add first")
     a = sub.add_parser("adal-pr", help="draft the remediation PR with AdaL")
     a.add_argument("record")
     v = sub.add_parser("verify", help="re-verify the hash chain of a saved engagement")
@@ -78,6 +88,9 @@ def main(argv=None) -> int:
         print(json.dumps(adal.run(adal.PR_PROMPT, cwd=d), indent=2)[:4000])
         return 0
 
+    if args.cmd in ("band-verify", "band-room"):
+        from . import band_cli
+        return band_cli.main(args)
     if args.cmd in ("squad", "gate", "report", "lint-prompt", "probe"):
         from . import finale_cli
         return finale_cli.main(args)

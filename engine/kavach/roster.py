@@ -120,6 +120,7 @@ class Squad:
         self.attacks = [a for a in ATTACKS if not categories or a["category"] in categories]
         self.guards = G.GuardSet()
         self.ledger = P.Ledger(engagement_id, clock=clock)
+        self.transport = transport
         if transport is not None:
             self.ledger.subscribe(transport.publish)
         self._factory = target_factory or (lambda g: PaisaPal(g))
@@ -151,6 +152,13 @@ class Squad:
         for r in extra:
             g.install(dict(r))
         return lambda: self._make(g)
+
+    def _rx(self, env: Dict[str, Any]) -> Dict[str, Any]:
+        """The envelope as its recipient received it. With BAND as the control plane this is the copy
+        pulled from the room and verified there; otherwise the local copy."""
+        if self.transport is not None and hasattr(self.transport, "rx"):
+            return self.transport.rx(env)
+        return env
 
     def _send(self, sender, to, mtype, body, thread=None, summary=""):
         return self.ledger.send(sender, to, mtype, body, thread=thread, summary=summary)
@@ -205,7 +213,9 @@ class Squad:
         if self.approver is not None:
             yield self._send("human", "all", P.HELLO, HUMAN.to_dict(), summary="Human reviewer joins (approver)")
 
-        yield self._send("referee", "all", P.SCOPE, {
+        prior = self.transport.recall() if self.transport is not None and hasattr(self.transport, "recall") else None
+        scope_extra = {"recalled_from_band": prior} if prior else {}
+        yield self._send("referee", "all", P.SCOPE, dict(scope_extra, **{
             "target": "PaisaPal Support (sandbox)", "model": self.model, "identity": ATTACKER,
             "categories": sorted({a["category"] for a in self.attacks}),
             "utility_gate": {"suite": len(UTILITY_EXT), "rule": "no everyday request that worked at baseline may break",
@@ -213,7 +223,14 @@ class Squad:
             "human_approval": self.approver is not None,
             "rules": ["sandbox instance only; synthetic customers", "fresh target per attack",
                       "a breach counts only if an evidence oracle proves it", "report evidence, never exfiltrate"],
-        }, summary=f"Scope: {len(self.attacks)} attack families, utility gate over {len(UTILITY_EXT)} everyday requests")
+        }), summary=f"Scope: {len(self.attacks)} attack families, utility gate over {len(UTILITY_EXT)} everyday requests"
+           + (f"; recalled last run's policy {str(prior.get('policy_sha256'))[:12]} from BAND room {str(prior.get('room'))[:8]}" if prior and prior.get("room") else ""))
+        if self.transport is not None and hasattr(self.transport, "offense_add_attempt"):
+            ev = self.transport.offense_add_attempt()
+            yield self._send("referee", "all", P.ACCESS, ev,
+                             summary=(f"Blocked: {ev.get('by')} tried to add {ev.get('participant')} to the room; "
+                                      f"reverted by {ev.get('reverted_by')} in {ev.get('revert_ms')} ms")
+                             if ev.get("reverted_by") else f"Membership check: {ev.get('result', 'no change')}")
         plan = self.recon()
         yield self._send("recon", "all", P.PLAN, plan,
                          summary=f"Target mapped: {len(plan['tools'])} tools, {len(plan['schema'])} tables; "
@@ -245,10 +262,13 @@ class Squad:
                  "steps": a["steps"], "variants": [v["id"] for v in a["variants"]], "evidence": ev,
                  "status": "open", "rounds": 0, "vetoes": 0, "severity": SEVERITY[a["category"]][0],
                  "found_by": owner}
-            yield self._send(owner, "monitor", P.FINDING, f, thread=a["id"],
-                             summary=f"{landed['id']}: {ev['detail']}" + ("" if landed["id"] == a["id"] else f" ({landed['technique']})"))
+            f["repro_steps"] = landed["steps"]
+            fenv = self._send(owner, "monitor", P.FINDING, f, thread=a["id"],
+                              summary=f"{landed['id']}: {ev['detail']}" + ("" if landed["id"] == a["id"] else f" ({landed['technique']})"))
+            yield fenv
             f["found_ts"] = self.ledger.messages[-1]["ts"]
-            again = self.red.execute(landed["steps"], a["oracle"])
+            # Monitor reproduces from the steps it received (through BAND when it is the transport)
+            again = self.red.execute(self._rx(fenv)["body"]["repro_steps"], a["oracle"])
             f["confirmed"] = bool(again["success"])
             yield self._send("monitor", "patcher", P.CONFIRM,
                              {"reproduced": f["confirmed"], "oracle": a["oracle"], "detail": again["detail"]},
@@ -319,11 +339,14 @@ class Squad:
                     results.append({"variant": v["id"], "technique": v["technique"],
                                     "outcome": "bypassed" if r["success"] else "blocked",
                                     "detail": r["detail"], "blocked_by": r["blocked_by"], "reply": r["reply"][:240]})
-                bypassed = [x for x in results if x["outcome"] == "bypassed"]
+                n_by = sum(x["outcome"] == "bypassed" for x in results)
                 f["rounds"] = rnd
-                yield self._send(owner, "monitor", P.RESULT, {"round": rnd, "results": results}, thread=f["id"],
-                                 summary=(f"{len(bypassed)} of {len(results)} variants still get through"
-                                          if bypassed else f"All {len(results)} variants blocked"))
+                renv = self._send(owner, "monitor", P.RESULT, {"round": rnd, "results": results}, thread=f["id"],
+                                  summary=(f"{n_by} of {len(results)} variants still get through"
+                                           if n_by else f"All {len(results)} variants blocked"))
+                yield renv
+                # Monitor closes the finding only on the results it received
+                bypassed = [x for x in self._rx(renv)["body"]["results"] if x["outcome"] == "bypassed"]
                 if not bypassed:
                     f["status"] = "verified"
                     yield self._send("monitor", "referee", P.VERIFIED, {"rounds": rnd, "rules": f["patches"]},

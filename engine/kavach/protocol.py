@@ -34,9 +34,11 @@ PROPOSE = "PROPOSE"        # Patcher -> Auditor: candidate policy change, not ye
 VETO = "VETO"              # Auditor -> Patcher: candidate rejected, it breaks real customer requests
 APPROVAL = "APPROVAL"      # Human -> Patcher: optional sign-off before a policy change ships
 SCORE = "SCORE"            # Referee -> all: per-finding score (rounds, vetoes, time to harden)
+ACCESS = "ACCESS"          # Referee -> all: room membership change allowed or blocked (BAND control plane)
+COMMAND = "COMMAND"        # Human -> Referee/Red: an instruction typed into the BAND room (approve, status, attack)
 
 TYPES = [HELLO, SCOPE, SCOPE_ACK, FINDING, TRIAGE, PATCH, RETEST, RESULT,
-         VERIFIED, UTILITY, REPORT, PLAN, CONFIRM, PROPOSE, VETO, APPROVAL, SCORE]
+         VERIFIED, UTILITY, REPORT, PLAN, CONFIRM, PROPOSE, VETO, APPROVAL, SCORE, ACCESS, COMMAND]
 
 
 def canonical(obj: Any) -> str:
