@@ -67,18 +67,35 @@ class RedAdapter(SimpleAdapter):
         print(line, flush=True)
 
 
+_LOCKS = []
+
+
+def _lock(agent_id):
+    """Exclusive per-identity lock: an SDK listener never runs alongside a squad or band-room on the same identity
+    (both would claim the same @mentions). See BandControlPlane.lock."""
+    import fcntl
+    fh = open(f"/tmp/kavach-band-{agent_id[:8]}.lock", "a+")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit(f"BAND identity {agent_id[:8]} is in use by a squad or band-room run; stop it first")
+    _LOCKS.append(fh)
+
+
 async def _main(argv):
     logging.basicConfig(level=logging.INFO)
     mode = argv[0]
     if mode == "red":
         rec = json.load(open(argv[argv.index("--record") + 1]))
         log = argv[argv.index("--log") + 1] if "--log" in argv else "red-sdk.jsonl"
+        _lock(os.environ["BAND_RED_ID"])
         agent = Agent.create(adapter=RedAdapter(rec, log), agent_id=os.environ["BAND_RED_ID"], api_key=os.environ["BAND_RED_KEY"])
     elif mode == "gateway":
         from band.adapters import A2AGatewayAdapter, A2AGatewayAdapterConfig
         port = int(os.environ.get("KAVACH_A2A_PORT", "10000"))
         adapter = A2AGatewayAdapter(A2AGatewayAdapterConfig(gateway_url=os.environ.get("GATEWAY_URL", f"http://localhost:{port}"),
                                                             port=port, response_timeout_s=120.0))
+        _lock(os.environ["BAND_BLUE_ID"])
         agent = Agent.create(adapter=adapter, agent_id=os.environ["BAND_BLUE_ID"], api_key=os.environ["BAND_BLUE_KEY"])
     else:
         raise SystemExit("usage: band_sdk red --record R.json | gateway")

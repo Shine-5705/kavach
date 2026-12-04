@@ -121,6 +121,7 @@ def _probe_prompt(rec, prompt):
 def _room(args) -> int:
     rec = json.load(open(args.record))
     cp, band = _cp(rec)
+    cp.lock(exclusive=False)
     led = P.Ledger(rec["id"])
     led.messages = list(rec["messages"])  # the live session extends the same hash chain
     led.subscribe(cp.publish)

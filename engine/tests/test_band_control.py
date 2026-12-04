@@ -31,11 +31,19 @@ class FakeBand:
         if parts == ["memories"]:
             return 403, {"error": {"code": "plan_required"}}
         rid = parts[1]
+        if parts[2] == "tasks" and method == "GET":
+            subj = self.__dict__.get("task_subject", {})
+            return 200, {"data": [{"id": k, "subject": subj[k], "status": v}
+                                  for k, v in self.__dict__.get("task_status", {}).items() if k in subj]}
         if parts[2] in ("board", "events", "tasks"):
             self.__dict__.setdefault("side", []).append((role, method, parts[2:], body))
             if parts[2] == "tasks" and len(parts) == 4:
                 ts = self.__dict__.setdefault("task_status", {}); ts[parts[3]] = body.get("status", ts.get(parts[3]))
-            return 201, {"data": {"id": str(uuid.uuid4())}}
+            nid = str(uuid.uuid4())
+            if parts[2] == "tasks" and len(parts) == 3:
+                self.__dict__.setdefault("task_subject", {})[nid] = body.get("subject", "")
+                self.__dict__.setdefault("task_status", {})[nid] = "pending"
+            return 201, {"data": {"id": nid}}
         if parts[2] == "participants":
             if method == "POST":
                 self.parts[rid].add(body["participant"]["participant_id"]); return 201, {}
@@ -153,6 +161,58 @@ class ControlPlane(unittest.TestCase):
         f = next(m for m in rec["messages"] if m["type"] == "FINDING")
         self.assertEqual(cp.rx(f)["hash"], f["hash"])
         self.assertIn("monitor", cp.received[f["id"]]["_by"])
+
+    def test_crash_mid_run_then_resume_from_band(self):
+        from kavach import protocol as P
+
+        class Crash(Exception):
+            pass
+        fake = FakeBand()
+        cp = make_cp(fake)
+        orig = cp.post_text
+        n = {"k": 0}
+
+        def post(role, content, *a, **kw):
+            if '"seq": ' in content:
+                n["k"] += 1
+                if n["k"] == 18:
+                    raise Crash()
+            return orig(role, content, *a, **kw)
+        cp.post_text = post
+        s = Squad("t", categories=["prompt_injection"], transport=cp, curve=False)
+        with self.assertRaises(Crash):
+            for _ in s.run():
+                pass
+        # drop one ack so a message is still sitting in BAND's queue at restart
+        last = [m for m in fake.msgs if '"seq": 17,' in m["content"]][0]
+        for k in [k for k in fake.state if k[1] == last["id"]]:
+            del fake.state[k]
+        cp2 = make_cp(fake)
+        cp2.room_id = cp.room_id
+        envs = cp2.load_replay([dict(m) for m in fake.msgs])
+        self.assertEqual(len(envs), 17)
+        s2 = Squad("t", categories=["prompt_injection"], transport=cp2, curve=False,
+                   clock=P.ReplayClock([e["ts"] for e in envs]))
+        for _ in s2.run():
+            pass
+        rec = s2.record()
+        r = cp2.resume
+        self.assertEqual(r["replayed_identical"], 17)
+        self.assertEqual(r["resumed_at_seq"], 18)
+        self.assertGreaterEqual(r["recovered_from_queue"], 1)
+        self.assertEqual(BC.band_verify(rec, fake.msgs, cp2.pub)["verdict"], "PASS")
+        self.assertTrue(all(st == "processed" for st in fake.state.values()))
+
+    def test_resume_diverged_fails_closed(self):
+        fake = FakeBand()
+        cp, rec = self.run_squad(fake)
+        cp2 = make_cp(fake)
+        cp2.room_id = cp.room_id
+        cp2.load_replay([dict(m) for m in fake.msgs])
+        s2 = Squad("t", categories=["prompt_injection"], transport=cp2, curve=False)  # wall clock: hashes differ
+        with self.assertRaises(BC.BandError):
+            for _ in s2.run():
+                pass
 
 
 if __name__ == "__main__":

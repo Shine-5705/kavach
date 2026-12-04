@@ -60,9 +60,11 @@ def main(args) -> int:
     if getattr(args, "band_mirror", False):
         from .adapters.band import BandTransport
         transport = BandTransport.from_env()
-    elif getattr(args, "band", False):
+    elif getattr(args, "band", False) or getattr(args, "resume", ""):
         from .adapters.band_control import BandControlPlane
-        transport = BandControlPlane.from_env()
+        transport = BandControlPlane.from_env(room_id=getattr(args, "resume", "") or None)
+        transport.lock(exclusive=False)
+        transport.title = getattr(args, "room_title", "") or None
         print(f"BAND control plane: {transport.distinct} distinct agent identities for 7 roles", flush=True)
     approver = None
     if getattr(args, "approve", "none") == "ask":
@@ -75,7 +77,26 @@ def main(args) -> int:
         approver = lambda req: (True, "auto-approved by CLI flag --approve auto")
     cats = [c for c in getattr(args, "categories", "").split(",") if c] or None
     eid = ("gate-" if args.cmd == "gate" else "sq-") + time.strftime("%Y%m%d-%H%M%S")
-    s = Squad(eid, categories=cats, transport=transport, approver=approver,
+    clock = None
+    if getattr(args, "resume", ""):
+        from .adapters.band_control import fetch_room
+        envs = transport.load_replay(fetch_room(transport))
+        eid = envs[0]["engagement"]
+        scope = next((e for e in envs if e["type"] == P.SCOPE), None)
+        if scope:
+            cats = scope["body"].get("categories") or cats
+        clock = P.ReplayClock([e["ts"] for e in envs])
+        rec_appr = [e["body"] for e in envs if e["type"] == P.APPROVAL]
+        if rec_appr:
+            live = approver
+            def approver(req, _q=rec_appr, _live=live):
+                if _q:
+                    b = _q.pop(0)
+                    return b["approved"], b.get("note", "")
+                return _live(req) if callable(_live) else (False, "no approver on resume")
+        print(f"resume: rebuilt {len(envs)} signed envelopes of {eid} from BAND room {transport.room_id}; "
+              f"{transport.resume['unacked_at_start']} message(s) still un-acked in BAND's queue", flush=True)
+    s = Squad(eid, categories=cats, transport=transport, approver=approver, clock=clock,
               curve=not getattr(args, "no_curve", False), **kw)
     if args.cmd == "gate" and args.policy:
         doc = json.load(open(args.policy))
@@ -107,6 +128,10 @@ def main(args) -> int:
     if transport is not None and hasattr(transport, "summary"):
         rec["transport"] = {"band": transport.summary()}
         c = transport.counters
+        if transport.resume:
+            r = transport.resume
+            print(f"RESUMED: {r['replayed_identical']}/{r['room_envelopes']} envelopes rebuilt byte-identical from BAND, "
+                  f"{r['recovered_from_queue']} recovered from BAND's ack queue, live again from seq {r['resumed_at_seq']}")
         print(f"BAND: room {transport.room_id} · posted {c['posted']} · delivered+acked {c['processed']} "
               f"(processing {c['processing']}, processed {c['processed']}, duplicates skipped {c['duplicates_skipped']}, "
               f"failed {c['failed']}) · readback {c['readback']} · {c['http_calls']} API calls")

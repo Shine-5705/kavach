@@ -30,6 +30,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("squad", help="run the seven-agent specialist roster")
     s.add_argument("--out", default="squad.json")
     s.add_argument("--band", action="store_true", help="run the squad over BAND (control plane: post, pull, verify, ack)")
+    s.add_argument("--resume", default="", help="BAND room id: rebuild a crashed run from the room and finish it")
+    s.add_argument("--room-title", default="", help="title for the new BAND room")
     s.add_argument("--band-mirror", action="store_true", help="old 19 Nov behaviour: write-only mirror into BAND")
     s.add_argument("--approve", choices=["none", "ask", "auto", "band"], default="none",
                    help="human sign-off before each policy change: ask on the terminal, or auto-approve and record it")

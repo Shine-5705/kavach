@@ -126,6 +126,9 @@ class BandControlPlane:
         self.events: List[Dict[str, Any]] = []        # membership / peer / approval events
         self.errors: List[str] = []
         self.handles: Dict[str, str] = {}
+        self.replay: Optional[Dict[int, Dict[str, Any]]] = None  # seq -> {"env", "band_id"} when resuming from the room
+        self.resume: Dict[str, Any] = {}
+        self.locks = []
 
     # ------------------------------------------------------------- set-up
     @classmethod
@@ -166,6 +169,9 @@ class BandControlPlane:
             return self.room_id
         _, room = self._call("referee", "POST", "/api/v1/agent/chats", {"chat": {"title": title[:120]}})
         self.room_id = room["data"]["id"]
+        print(f"BAND room: {self.room_id}", flush=True)
+        if os.environ.get("KAVACH_ROOM_FILE"):
+            open(os.environ["KAVACH_ROOM_FILE"], "w").write(self.room_id)
         _, peers = self._call("referee", "GET", "/api/v1/agent/peers")
         peer_ids = {p["id"]: p for p in peers.get("data", [])}
         self.handles = {p["id"]: p["handle"] for p in peers.get("data", [])}
@@ -271,7 +277,19 @@ class BandControlPlane:
         _, d = self._call("referee", "GET", f"/api/v1/agent/chats/{self.room_id}/participants")
         return d.get("data", [])
 
+    def _replayed_body(self, mtype):
+        if self.replay is None:
+            return None
+        nxt = len([r for r in self.log]) + 1  # the seq the engine is about to send
+        for k in sorted(self.replay):
+            if k >= nxt and self.replay[k]["env"]["type"] == mtype:
+                return self.replay[k]["env"]["body"]
+        return None
+
     def offense_add_attempt(self, role: str = "injector", handle_hint: str = "retro") -> Dict[str, Any]:
+        b = self._replayed_body(P.ACCESS)
+        if b is not None:
+            return b
         """Red tries to pull an outside agent into the room. BAND accepts the call (any member may add a
         peer), so Kavach's membership policy reverts it: the owner removes the participant and logs it."""
         allowed = {v["id"] for v in self.ids.values()} | ({self.human_id} if self.human_id else set())
@@ -314,10 +332,91 @@ class BandControlPlane:
             targets = ["referee"]
         return sender, targets
 
+    # ------------------------------------------------------------ locking
+    def lock(self, exclusive: bool = False) -> None:
+        """One BAND identity, one consumer kind. Squad runs and band-room take a shared lock per identity;
+        the SDK listeners take it exclusively, so they never race the squad for the same @mentions."""
+        import fcntl
+        for v in {v["id"]: v for v in self.ids.values()}.values():
+            path = f"/tmp/kavach-band-{v['id'][:8]}.lock"
+            fh = open(path, "a+")
+            try:
+                fcntl.flock(fh, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise BandError(f"BAND identity {v['id'][:8]} is in use by another Kavach process "
+                                f"({'squad or band-room' if exclusive else 'an SDK listener'}); stop it first")
+            self.locks.append(fh)
+
+    # ------------------------------------------------------------ resume
+    def load_replay(self, room_msgs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Rebuild the engagement from the BAND room: every envelope must verify (hash + signature)."""
+        envs = {}
+        for m in room_msgs:
+            env, sig = parse_envelope(m.get("content", ""))
+            if not env or P.digest(env) != env.get("hash"):
+                continue
+            if not sig or not verify_sig(self.pub.get(sig[0], ""), env["hash"], sig[1]):
+                continue
+            envs.setdefault(env["seq"], {"env": env, "band_id": m["id"]})
+        seqs = sorted(envs)
+        if not seqs or seqs != list(range(1, len(seqs) + 1)):
+            raise BandError(f"room does not hold a contiguous signed chain (have seqs {seqs[:3]}…{seqs[-3:]})")
+        chain = P.verify_chain([envs[k]["env"] for k in seqs])
+        if not chain["ok"]:
+            raise BandError(f"room chain broken at {chain['broken_at']}")
+        self.replay = envs
+        # what BAND still holds un-acked for each identity: the work a crash left behind
+        self._unacked = {}
+        for v in {v["id"]: r for r, v in self.ids.items()}.items():
+            ident, role = v
+            _, d = self._call(role, "GET", f"/api/v1/agent/chats/{self.room_id}/messages?limit=100")
+            self._unacked[ident] = {m["id"]: m for m in d.get("data", [])}
+        _, t = self._call("referee", "GET", f"/api/v1/agent/chats/{self.room_id}/tasks")
+        for task in t.get("data", []):
+            th = task["subject"].split(":")[0]
+            self.__dict__.setdefault("tasks", {})[th] = task["id"]
+        for e in envs.values():
+            if e["env"]["type"] == P.FINDING and e["env"].get("thread"):
+                self.__dict__.setdefault("task_owner", {})[e["env"]["thread"]] = e["env"]["from"]
+        self.resume = {"room_envelopes": len(seqs), "replayed_identical": 0, "recovered_from_queue": 0,
+                       "resumed_at_seq": None, "unacked_at_start": sum(1 for x in self._unacked.values() for mid in x
+                                               if mid in {e["band_id"] for e in envs.values()})}
+        return [envs[k]["env"] for k in seqs]
+
+    def _replay_one(self, env: Dict[str, Any]) -> None:
+        rec = self.replay[env["seq"]]
+        if rec["env"]["hash"] != env["hash"]:
+            raise BandError(f"resume diverged at seq {env['seq']}: the engine rebuilt a different envelope than "
+                            f"the one BAND holds ({env['hash'][:12]} vs {rec['env']['hash'][:12]})")
+        self.resume["replayed_identical"] += 1
+        row = {"seq": env["seq"], "env_id": env["id"], "hash": env["hash"], "band_message_id": rec["band_id"],
+               "sender_role": env["from"], "sender_identity": None, "receipts": [], "replayed": True}
+        self.log.append(row)
+        self.received[env["id"]] = dict(rec["env"], _by=["replay"])
+        sender, targets = self._recipients(env)
+        for r in targets:
+            ident = self.ids[r]["id"]
+            if ident == self.ids[sender]["id"]:
+                continue
+            if rec["band_id"] in self._unacked.get(ident, {}) and not any(x["identity"] == ident for x in row["receipts"]):
+                # posted before the crash but never acked: take it from BAND's queue now
+                self._receive(r, env, rec["band_id"], row, recovering=True)
+                self.resume["recovered_from_queue"] += 1
+        if not any(self.ids[r]["id"] != self.ids[sender]["id"] for r in targets):
+            obs = "injector" if SIDE[sender] == "blue" else "referee"
+            oid = self.ids[obs]["id"]
+            if oid != self.ids[sender]["id"] and rec["band_id"] in self._unacked.get(oid, {}):
+                self._receive(obs, env, rec["band_id"], row, recovering=True, mode="observer")
+                self.resume["recovered_from_queue"] += 1
+
     def publish(self, env: Dict[str, Any]) -> None:
         """Ledger subscriber: post as the sender, then make every recipient pull, verify and ack it."""
+        if self.replay is not None and env["seq"] in self.replay:
+            return self._replay_one(env)
+        if self.replay is not None and self.resume.get("resumed_at_seq") is None:
+            self.resume["resumed_at_seq"] = env["seq"]
         if not self.room_id:
-            self.open_room(f"Kavach {env['engagement']}")
+            self.open_room(getattr(self, "title", None) or f"Kavach {env['engagement']}")
         sender, targets = self._recipients(env)
         sid = self.ids[sender]["id"]
         rcpt_ids = []
@@ -325,14 +424,20 @@ class BandControlPlane:
             i = self.ids[r]["id"]
             if i != sid and i not in rcpt_ids:
                 rcpt_ids.append(i)
+        observer = None
+        if not rcpt_ids:  # roles sharing one identity: mention the other side as an observer, never the human
+            obs = "injector" if SIDE[sender] == "blue" else "referee"
+            if self.ids[obs]["id"] != sid:
+                observer = obs
         sign_as = env["from"] if env["from"] in self.keys else sender  # human envelopes are recorded (signed) by the referee
         sig = base64.b64encode(self.keys[sign_as].sign(env["hash"].encode())).decode()
         tag = f"{env['from']}->{env['to']} [{env['type']}] {env['summary']}"
-        mentions = " ".join(f"@[[{i}]]" for i in rcpt_ids)
+        mention_ids = rcpt_ids or ([self.ids[observer]["id"]] if observer else [])
+        mentions = " ".join(f"@[[{i}]]" for i in mention_ids)
         raw = json.dumps(env, ensure_ascii=False)
         content = f"{mentions} {tag}\nsig ed25519:{sign_as}:{sig}\n```json\n{raw}\n```"
         try:
-            msg = self.post_text(sender, content, rcpt_ids)
+            msg = self.post_text(sender, content, mention_ids)
         except BandError as e:
             if "HTTP 403" not in str(e) or "<html" not in str(e):
                 raise
@@ -340,15 +445,21 @@ class BandControlPlane:
             content = (f"{mentions} {tag}\nsig ed25519:{sign_as}:{sig}\n"
                        f"envelope encoding: base64 (WAF-safe) sha256={hashlib.sha256(raw.encode()).hexdigest()}\n"
                        f"```\n{base64.b64encode(raw.encode()).decode()}\n```")
-            msg = self.post_text(sender, content, rcpt_ids)
+            msg = self.post_text(sender, content, mention_ids)
             self.counters["waf_encoded"] += 1
         self.counters["posted"] += 1
+        if os.environ.get("KAVACH_CRASH_AFTER_POST") == str(env["seq"]):
+            os._exit(137)  # resilience demo: die after posting, before anyone acks
         row = {"seq": env["seq"], "env_id": env["id"], "hash": env["hash"], "band_message_id": msg.get("id"),
                "sender_role": env["from"], "sender_identity": sid, "receipts": []}
         self.log.append(row)
         if not rcpt_ids:  # recipient shares the sender identity (fallback): read it back from the room
             got = self._readback(sender, msg.get("id"))
             self._check(env, got, sender, row, mode="readback")
+            if observer:
+                # BAND needs one mention, so the other side was mentioned as an observer: it verifies and acks too,
+                # which keeps every queue empty (nothing left for a listener to pick up later)
+                self._receive(observer, env, msg.get("id"), row, mode="observer")
             self._board(env)
             return
         for r in targets:
@@ -382,13 +493,15 @@ class BandControlPlane:
             time.sleep(0.3)
         raise BandError(f"readback: message {band_id} not found in room context")
 
-    def _receive(self, role: str, env: Dict[str, Any], band_id: str, row: Dict[str, Any]) -> None:
+    def _receive(self, role: str, env: Dict[str, Any], band_id: str, row: Dict[str, Any], recovering: bool = False,
+                 mode: str = "delivered") -> None:
         ident = self.ids[role]["id"]
         done = self.done.setdefault(ident, set())
         deadline = time.time() + self.poll_timeout
         wait = 0.15
         while True:
-            _, d = self._call(role, "GET", f"/api/v1/agent/chats/{self.room_id}/messages?status=pending&limit=50&sort_order=desc")
+            q = "?limit=100" if recovering else "?status=pending&limit=50&sort_order=desc"
+            _, d = self._call(role, "GET", f"/api/v1/agent/chats/{self.room_id}/messages{q}")
             pend = d.get("data", [])
             hit = None
             for m in pend:
@@ -403,12 +516,14 @@ class BandControlPlane:
                 raise BandError(f"{role} never received {env['id']} ({band_id}) from the room")
             time.sleep(wait)
             wait = min(wait * 2, 2.0)
-        st, _ = self._call(role, "POST", f"/api/v1/agent/chats/{self.room_id}/messages/{band_id}/processing", {}, ok=(200, 201, 204, 409))
-        if st == 409:
+        st, _ = self._call(role, "POST", f"/api/v1/agent/chats/{self.room_id}/messages/{band_id}/processing", {}, ok=(200, 201, 204, 409, 422))
+        if st in (409, 422) and not recovering:
             self.counters["duplicates_skipped"] += 1
             return
+        if os.environ.get("KAVACH_CRASH_AFTER_CLAIM") == str(env["seq"]):
+            os._exit(137)  # resilience demo: die holding a claim
         self.counters["processing"] += 1
-        self._check(env, hit, role, row, mode="delivered")
+        self._check(env, hit, role, row, mode=mode)
 
     def _check(self, env, m, role, row, mode):
         got, sig = parse_envelope(m.get("content", ""))
@@ -425,7 +540,7 @@ class BandControlPlane:
             elif sig[0] != got.get("from") and not (sig[0] == "referee" and got.get("from") not in self.pub):
                 problems.append(f"signed by {sig[0]}, claims {got.get('from')}")
         ident = self.ids[role]["id"]
-        if mode == "delivered":
+        if mode in ("delivered", "observer"):
             if problems:
                 self._call(role, "POST", f"/api/v1/agent/chats/{self.room_id}/messages/{m['id']}/failed",
                            {"error": "; ".join(problems)}, ok=(200, 201, 204, 422))
@@ -433,7 +548,8 @@ class BandControlPlane:
             else:
                 self._call(role, "POST", f"/api/v1/agent/chats/{self.room_id}/messages/{m['id']}/processed", {})
                 self.counters["processed"] += 1
-                self.counters["delivered"] += 1
+                self.counters["delivered" if mode == "delivered" else "observer_acks"] = \
+                    self.counters.get("delivered" if mode == "delivered" else "observer_acks", 0) + 1
                 self.done.setdefault(ident, set()).add(m["id"])
         else:
             self.counters["readback"] += 1 if not problems else 0
@@ -487,6 +603,9 @@ class BandControlPlane:
     def recall(self) -> Optional[Dict[str, Any]]:
         """Cross-run memory from BAND itself: the last Kavach room's signed REPORT envelope.
         (BAND's Memory API needs an Enterprise plan: HTTP 403 plan_required on our account.)"""
+        b = self._replayed_body(P.SCOPE)
+        if b is not None:
+            return b.get("recalled_from_band")
         st, d = self._call("referee", "GET", "/api/v1/agent/memories?limit=5", ok=(200, 403))
         mem_api = "available" if st == 200 else d.get("error", {}).get("code", f"HTTP {st}")
         _, chats = self._call("referee", "GET", "/api/v1/agent/chats")
@@ -527,7 +646,7 @@ class BandControlPlane:
         self.done.setdefault(self.ids[role]["id"], set()).add(m["id"])
 
     def summary(self) -> Dict[str, Any]:
-        return {"room": self.room_id, "mode": "control-plane", "identities_distinct": self.distinct,
+        return {"room": self.room_id, "resume": self.resume or None, "mode": "control-plane", "identities_distinct": self.distinct,
                 "identities": {r: {"id": v["id"], "own_identity": v["own"]} for r, v in self.ids.items()},
                 "human_id": self.human_id, "pubkeys": self.pub, "counters": dict(self.counters),
                 "events": self.events, "messages": self.log, "errors": self.errors}

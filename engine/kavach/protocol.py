@@ -117,6 +117,21 @@ def verify_chain(messages: List[Dict[str, Any]]) -> Dict[str, Any]:
     return {"ok": True, "count": len(messages), "head": prev}
 
 
+class ReplayClock:
+    """Hands back recorded timestamps for the first N envelopes (resume), then wall-clock time."""
+
+    def __init__(self, recorded: List[int]):
+        self.recorded = list(recorded)
+        self.wall = _LogicalClock()
+
+    def now(self) -> int:
+        if self.recorded:
+            t = self.recorded.pop(0)
+            self.wall._last = max(self.wall._last, t)
+            return t
+        return self.wall.now()
+
+
 class _LogicalClock:
     """Wall-clock milliseconds, made strictly increasing."""
 
