@@ -75,6 +75,7 @@ function Hero({ rec }: { rec: EngagementRecord | null }) {
         <p className="lede">Kavach puts a Red agent and a Blue agent on opposite sides of an AI support assistant. Red proves each exploit with evidence. Blue deploys guards and code fixes. Red retests every evasion variant before anything is marked fixed.</p>
         <div className="hero-cta">
           <a className="lbtn primary" href="#arena" onClick={e => { e.preventDefault(); scrollTo('arena') }}>Run live demo <span aria-hidden>→</span></a>
+          <Link className="lbtn" to="/console/squad">Seven-agent squad <span aria-hidden>→</span></Link>
           <a className="lbtn" href={GH} target="_blank" rel="noreferrer"><GhIcon /> View on GitHub</a>
         </div>
         <div className="hero-foot"><EnginePill /><span className="faint">The real Python engine runs in your browser via Pyodide. No backend, no API keys.</span></div>

@@ -1,0 +1,6 @@
+  ok  seq   1 HELLO     band:125bb6ee-0759-4f3d-acfc-fa2de7db492e
+  ok  seq   2 HELLO     band:4c04267e-e1cf-4459-bdb8-b9d32262aff8
+  ok  seq   3 HELLO     band:077f5d77-61bb-410c-bff9-4a1e13563be1
+  ... 86 more
+PASS: 89/89 envelopes in BAND room b6c23ebb-4051-403e-a6b1-784015a3d4b4 match the local hash chain; room chain intact; 0 rejected; 0 missing
+room export + verification: /workspace/diwali-finale/band-live/live-run-2-room-export.json

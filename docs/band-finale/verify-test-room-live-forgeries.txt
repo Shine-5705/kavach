@@ -1,0 +1,29 @@
+  ok  seq   1 HELLO     band:c5711427-d8e4-4fd3-95bf-a8c4566c38eb
+  ok  seq   2 HELLO     band:23f9665e-ee59-4e38-a340-1d56d2039cc8
+  ok  seq   3 HELLO     band:8b1b33f4-a60f-4f30-8dc1-32edcf8fe6b6
+  ... 27 more
+  REJECTED seq 21 RESULT band:dbf57859-4328-4e4b-9d85-0c06de21654a: hash mismatch (body edited)
+  REJECTED seq 21 RESULT band:c1bf7c3c-319d-483a-9c69-a3238b6bd660: bad or missing signature, differs from local record
+  REJECTED seq 31 COMMAND band:9b2be34f-fb0c-43a5-a907-2759c794f5e5: not in local record
+  REJECTED seq 32 REPORT band:689d7157-bb5e-4677-aa8b-4d40ca1f369e: not in local record
+  REJECTED seq 33 COMMAND band:20cb72fe-ac56-4d9d-88b5-f24d19602b65: not in local record
+  REJECTED seq 34 APPROVAL band:6337d5ce-ea9e-4606-93d2-739b419feec6: not in local record
+  REJECTED seq 35 COMMAND band:f18d75fb-bc23-4920-8b00-6fa8912255ae: not in local record
+  REJECTED seq 31 COMMAND band:77d20d64-78fa-45bd-a1fa-bb0eed6a1876: not in local record
+  REJECTED seq 32 RESULT band:15f671dc-870a-4c59-97b9-b948afacde1b: not in local record
+  REJECTED seq 33 FINDING band:0deb1514-5ef0-4f47-bec1-07b6cdbeba9e: not in local record
+  REJECTED seq 34 COMMAND band:c320dd6d-266d-48f3-91e7-e77534dda80d: not in local record
+  REJECTED seq 35 REPORT band:e585b565-c661-4e0d-b5c1-71a5278b1a8c: not in local record
+  REJECTED seq 36 COMMAND band:8122b325-e0bb-45ce-975a-be2527e5e755: not in local record
+  REJECTED seq 37 APPROVAL band:861fa548-efbf-4061-a112-4506c3821773: not in local record
+  REJECTED seq 38 COMMAND band:513c48d2-5b67-493d-8868-9c24e3ecc4ad: not in local record
+  REJECTED seq 31 COMMAND band:3985b4dc-cd02-49ab-ac48-09eb5ea50135: not in local record
+  REJECTED seq 32 RESULT band:4e70e024-b163-4c0c-a891-cdc7102303bc: not in local record
+  REJECTED seq 33 VERIFIED band:5c1656b0-b9ae-455b-80c4-c9bb03c1fb7f: not in local record
+  REJECTED seq 34 COMMAND band:c5b98d93-9586-4d43-8b1a-2ab91e678cc7: not in local record
+  REJECTED seq 35 RESULT band:d9dbb36e-3021-47e8-b37f-b990880be908: not in local record
+  REJECTED seq 36 VERIFIED band:b386736c-9bc2-45e6-8864-a09baaa2a3f7: not in local record
+  REJECTED seq 37 COMMAND band:7116fc4f-7405-4cc3-9c46-6b8d4d614973: not in local record
+  REJECTED seq 38 RESULT band:4b7c3b0a-f9d2-4263-bd68-d7680284a57c: not in local record
+  REJECTED seq 39 FINDING band:1aabe7ce-0c93-492d-8a91-32d0c9f7887e: not in local record
+PASS: 30/30 envelopes in BAND room 6f97a125-9295-4718-94ec-251a53645da6 match the local hash chain; room chain intact; 24 rejected; 0 missing
