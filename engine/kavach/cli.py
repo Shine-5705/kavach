@@ -67,6 +67,12 @@ def main(argv=None) -> int:
     br.add_argument("record")
     br.add_argument("--minutes", type=float, default=30)
     br.add_argument("--add", default="", help="comma-separated BAND participant ids (e.g. a judge) to add first")
+    cr = sub.add_parser("control-room", help="judge-facing live view of the BAND room, with an attack-this-bot box")
+    cr.add_argument("record")
+    cr.add_argument("--port", type=int, default=8077)
+    cr.add_argument("--host", default="0.0.0.0")
+    cr.add_argument("--no-listener", action="store_true", help="do not start band-room alongside")
+    cr.add_argument("--minutes", type=float, default=240)
     a = sub.add_parser("adal-pr", help="draft the remediation PR with AdaL")
     a.add_argument("record")
     v = sub.add_parser("verify", help="re-verify the hash chain of a saved engagement")
@@ -101,6 +107,10 @@ def main(argv=None) -> int:
         print(json.dumps(adal.run(adal.PR_PROMPT, cwd=d), indent=2)[:4000])
         return 0
 
+    if args.cmd == "control-room":
+        from .control_room import serve
+        serve(args.record, args.host, args.port, listen=not args.no_listener, minutes=args.minutes)
+        return 0
     if args.cmd in ("band-verify", "band-room"):
         from . import band_cli
         return band_cli.main(args)

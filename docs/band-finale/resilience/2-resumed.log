@@ -1,0 +1,6 @@
+BAND control plane: 2 distinct agent identities for 7 roles
+resume: rebuilt 40 signed envelopes of sq-20261204-082404 from BAND room ce993a3b-69e1-4b9f-a934-7e6d210690ee; 1 message(s) still un-acked in BAND's queue
+RESUMED: 40/40 envelopes rebuilt byte-identical from BAND, 1 recovered from BAND's ack queue, live again from seq 41
+BAND: room ce993a3b-69e1-4b9f-a934-7e6d210690ee · posted 49 · delivered+acked 50 (processing 50, processed 50, duplicates skipped 0, failed 0) · readback 25 · 288 API calls
+
+chain verified · 89 messages · attacks 15/15 -> 0/15 · utility 10/10 -> 10/10 · vetoes 3 · saved /workspace/diwali/kavach/docs/band-finale/resilience/resumed.json

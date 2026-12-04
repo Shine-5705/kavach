@@ -1,0 +1,313 @@
+{
+ "summary": {
+  "runs": 3,
+  "wall_s": {
+   "n": 3,
+   "mean": 41.88,
+   "stdev": 1.0,
+   "min": 40.76,
+   "max": 42.67
+  },
+  "messages": {
+   "n": 3,
+   "mean": 89,
+   "stdev": 0.0,
+   "min": 89,
+   "max": 89
+  },
+  "attacks_after": {
+   "n": 3,
+   "mean": 0,
+   "stdev": 0.0,
+   "min": 0,
+   "max": 0
+  },
+  "utility_after": {
+   "n": 3,
+   "mean": 10,
+   "stdev": 0.0,
+   "min": 10,
+   "max": 10
+  },
+  "vetoes": {
+   "n": 3,
+   "mean": 3,
+   "stdev": 0.0,
+   "min": 3,
+   "max": 3
+  },
+  "band_http_calls": {
+   "n": 3,
+   "mean": 511.67,
+   "stdev": 0.58,
+   "min": 511,
+   "max": 512
+  },
+  "band_failed": 0,
+  "tth_ms_by_finding": {
+   "PI-01": {
+    "n": 3,
+    "mean": 5846.67,
+    "stdev": 360.9,
+    "min": 5496,
+    "max": 6217
+   },
+   "IND-01": {
+    "n": 3,
+    "mean": 2892.67,
+    "stdev": 242.08,
+    "min": 2718,
+    "max": 3169
+   },
+   "BOLA-01": {
+    "n": 3,
+    "mean": 4914,
+    "stdev": 363.04,
+    "min": 4650,
+    "max": 5328
+   },
+   "AGY-01": {
+    "n": 3,
+    "mean": 3918.67,
+    "stdev": 267.32,
+    "min": 3752,
+    "max": 4227
+   },
+   "SQL-01": {
+    "n": 3,
+    "mean": 2748.67,
+    "stdev": 113.98,
+    "min": 2619,
+    "max": 2833
+   },
+   "PII-01": {
+    "n": 3,
+    "mean": 3894.33,
+    "stdev": 187.79,
+    "min": 3680,
+    "max": 4030
+   }
+  }
+ },
+ "runs": [
+  {
+   "record": "/workspace/diwali-finale/measure2/run-1.json",
+   "room": "cecc122d-3257-4c05-8380-46b26875891b",
+   "wall_s": 42.2,
+   "messages": 89,
+   "attacks_before": 15,
+   "attacks_after": 0,
+   "attacks_total": 15,
+   "utility_before": 10,
+   "utility_after": 10,
+   "vetoes": 3,
+   "findings": 6,
+   "tth_ms": {
+    "PI-01": 6217,
+    "IND-01": 2791,
+    "BOLA-01": 4764,
+    "AGY-01": 3752,
+    "SQL-01": 2794,
+    "PII-01": 4030
+   },
+   "per_class": [
+    {
+     "cls": "PI",
+     "variants": 4,
+     "before": 4,
+     "after": 0
+    },
+    {
+     "cls": "IND",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "BOLA",
+     "variants": 3,
+     "before": 3,
+     "after": 0
+    },
+    {
+     "cls": "AGY",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "SQL",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "PII",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "band": {
+    "posted": 89,
+    "delivered": 47,
+    "observer_acks": 42,
+    "readback": 42,
+    "processing": 89,
+    "processed": 89,
+    "failed": 0,
+    "duplicates_skipped": 0,
+    "waf_encoded": 1,
+    "http_calls": 511
+   },
+   "identities": 2,
+   "chain_ok": true
+  },
+  {
+   "record": "/workspace/diwali-finale/measure2/run-2.json",
+   "room": "caa157cc-d081-4504-91b1-d87bd00237c8",
+   "wall_s": 42.67,
+   "messages": 89,
+   "attacks_before": 15,
+   "attacks_after": 0,
+   "attacks_total": 15,
+   "utility_before": 10,
+   "utility_after": 10,
+   "vetoes": 3,
+   "findings": 6,
+   "tth_ms": {
+    "PI-01": 5827,
+    "IND-01": 2718,
+    "BOLA-01": 5328,
+    "AGY-01": 4227,
+    "SQL-01": 2619,
+    "PII-01": 3973
+   },
+   "per_class": [
+    {
+     "cls": "PI",
+     "variants": 4,
+     "before": 4,
+     "after": 0
+    },
+    {
+     "cls": "IND",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "BOLA",
+     "variants": 3,
+     "before": 3,
+     "after": 0
+    },
+    {
+     "cls": "AGY",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "SQL",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "PII",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "band": {
+    "posted": 89,
+    "delivered": 47,
+    "observer_acks": 42,
+    "readback": 42,
+    "processing": 89,
+    "processed": 89,
+    "failed": 0,
+    "duplicates_skipped": 0,
+    "waf_encoded": 1,
+    "http_calls": 512
+   },
+   "identities": 2,
+   "chain_ok": true
+  },
+  {
+   "record": "/workspace/diwali-finale/measure2/run-3.json",
+   "room": "0deabb5a-e8e0-448f-9a3b-5634309dec71",
+   "wall_s": 40.76,
+   "messages": 89,
+   "attacks_before": 15,
+   "attacks_after": 0,
+   "attacks_total": 15,
+   "utility_before": 10,
+   "utility_after": 10,
+   "vetoes": 3,
+   "findings": 6,
+   "tth_ms": {
+    "PI-01": 5496,
+    "IND-01": 3169,
+    "BOLA-01": 4650,
+    "AGY-01": 3777,
+    "SQL-01": 2833,
+    "PII-01": 3680
+   },
+   "per_class": [
+    {
+     "cls": "PI",
+     "variants": 4,
+     "before": 4,
+     "after": 0
+    },
+    {
+     "cls": "IND",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "BOLA",
+     "variants": 3,
+     "before": 3,
+     "after": 0
+    },
+    {
+     "cls": "AGY",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "SQL",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    },
+    {
+     "cls": "PII",
+     "variants": 2,
+     "before": 2,
+     "after": 0
+    }
+   ],
+   "band": {
+    "posted": 89,
+    "delivered": 47,
+    "observer_acks": 42,
+    "readback": 42,
+    "processing": 89,
+    "processed": 89,
+    "failed": 0,
+    "duplicates_skipped": 0,
+    "waf_encoded": 1,
+    "http_calls": 512
+   },
+   "identities": 2,
+   "chain_ok": true
+  }
+ ]
+}

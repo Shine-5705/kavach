@@ -319,9 +319,19 @@ class BandControlPlane:
             other = self.ids["injector" if SIDE[role] == "blue" else "referee"]["id"]
             mention = [self.human_id] if self.human_id else [other]
             content = f"@[[{mention[0]}]] " + content if mention[0] != self.ids[role]["id"] else content
+            notice_reader = None if self.human_id else ("injector" if SIDE[role] == "blue" else "referee")
+        else:
+            notice_reader = None
         body = {"message": {"content": content, "mentions": [{"id": i} for i in mention]}}
         _, d = self._call(role, "POST", f"/api/v1/agent/chats/{self.room_id}/messages", body)
-        return d.get("data", {})
+        msg = d.get("data", {})
+        if notice_reader and msg.get("id") and self.ids[notice_reader]["id"] != self.ids[role]["id"]:
+            # a room notice addressed to the other side only because BAND needs a mention: it reads and acks it,
+            # so no notice is left sitting in a queue for a listener to pick up later
+            for st in ("processing", "processed"):
+                self._call(notice_reader, "POST", f"/api/v1/agent/chats/{self.room_id}/messages/{msg['id']}/{st}", {},
+                           ok=(200, 201, 204, 409, 422))
+        return msg
 
     def _recipients(self, env) -> List[str]:
         sender = env["from"] if env["from"] in self.ids else SIDE.get(env["from"], "referee")
@@ -442,6 +452,7 @@ class BandControlPlane:
             if "HTTP 403" not in str(e) or "<html" not in str(e):
                 raise
             # BAND's edge WAF rejects bodies containing live attack strings; send the identical envelope base64'd
+            tag = f"{env['from']}->{env['to']} [{env['type']}] (summary inside the envelope; base64 because BAND's firewall refuses the attack text)"
             content = (f"{mentions} {tag}\nsig ed25519:{sign_as}:{sig}\n"
                        f"envelope encoding: base64 (WAF-safe) sha256={hashlib.sha256(raw.encode()).hexdigest()}\n"
                        f"```\n{base64.b64encode(raw.encode()).decode()}\n```")
@@ -628,7 +639,9 @@ class BandControlPlane:
         _, d = self._call(role, "GET", f"/api/v1/agent/chats/{self.room_id}/messages?limit=50")
         done = self.done.setdefault(self.ids[role]["id"], set())
         test = os.environ.get("KAVACH_TEST_AGENT_COMMANDS") == "1"  # rehearsal only: let an agent stand in for the human
+        desk = self.ids["referee"]["id"]
         return [m for m in d.get("data", []) if m["id"] not in done and (m.get("sender_type") == "User" or (
+            m.get("sender_id") == desk and DESK_RX.match(_plain(m.get("content") or ""))) or (
             test and "```" not in (m.get("content") or "") and "KEYRING" not in (m.get("content") or "")
             and "APPROVAL NEEDED" not in (m.get("content") or "") and "squad is live" not in (m.get("content") or "")))]
 
@@ -657,10 +670,33 @@ def _strip_mentions(s: str) -> str:
 
 
 # ------------------------------------------------------------- band-verify
+DESK_RX = re.compile(r"^\[judge-desk(-b64)?\] ([^:\n]{1,40}): ?(.*)$", re.S)
+
+
+def _plain(content: str) -> str:
+    return re.sub(r"@\[\[[0-9a-f-]+\]\]\s*", "", content).strip()
+
+
+def desk_message(name: str, prompt: str):
+    """A judge prompt relayed into BAND by the control-room desk (posted as the Referee identity, labelled as relayed)."""
+    name = re.sub(r"[^\w .-]", "", name)[:40].strip() or "judge"
+    return f"[judge-desk] {name}: {prompt}", f"[judge-desk-b64] {name}: " + base64.b64encode(prompt.encode()).decode()
+
+
+def desk_parse(content: str):
+    m = DESK_RX.match(_plain(content))
+    if not m:
+        return None
+    text = m.group(3)
+    if m.group(1):
+        text = base64.b64decode(text.strip()).decode("utf-8", "replace")
+    return m.group(2).strip(), text
+
+
 def fetch_room(cp: BandControlPlane) -> List[Dict[str, Any]]:
     """Every message in the room that any Kavach identity can see (sent by it or mentioning it)."""
     seen: Dict[str, Dict[str, Any]] = {}
-    for role in ROLES:
+    for role in list({cp.ids[r]["id"]: r for r in ROLES}.values()):
         cursor = None
         while True:
             q = f"?limit=100" + (f"&cursor={cursor}" if cursor else "")

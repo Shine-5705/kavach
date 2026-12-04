@@ -7,6 +7,7 @@ import re
 import time
 
 from . import protocol as P
+from .adapters import band_control as BC
 from .adapters.band_control import (BandControlPlane, _strip_mentions, band_verify, fetch_room, parse_envelope)
 
 
@@ -124,7 +125,12 @@ def _room(args) -> int:
     cp.lock(exclusive=False)
     led = P.Ledger(rec["id"])
     led.messages = list(rec["messages"])  # the live session extends the same hash chain
+    caught_up = _catch_up(cp, led)  # a previous session may have extended it in BAND after the record was saved
+    if caught_up:
+        print(f"caught up {caught_up} signed envelope(s) from the BAND room beyond the saved record", flush=True)
     led.subscribe(cp.publish)
+    import signal
+    signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(KeyboardInterrupt()))
     for i in [x for x in args.add.split(",") if x.strip()]:
         print("added", cp._add("referee", i.strip()))
     report = rec["metrics"].get("report", {})
@@ -136,9 +142,24 @@ def _room(args) -> int:
     stats = {"handled": 0, "errors": []}
     try:
         _loop(cp, led, rec, report, end, stats)
+    except KeyboardInterrupt:
+        pass
     finally:
         _save(args, rec, led, band, cp, stats)
     return 0
+
+
+def _catch_up(cp, led) -> int:
+    good = {}
+    for m in fetch_room(cp):
+        env, sig = parse_envelope(m.get("content", ""))
+        if env and P.digest(env) == env.get("hash") and sig and BC.verify_sig(cp.pub.get(sig[0], ""), env["hash"], sig[1]):
+            good.setdefault(env["seq"], env)
+    n = 0
+    while len(led.messages) + 1 in good and good[len(led.messages) + 1]["prev"] == led.messages[-1]["hash"]:
+        led.messages.append(good[len(led.messages) + 1])
+        n += 1
+    return n
 
 
 def _save(args, rec, led, band, cp, stats):
@@ -157,9 +178,14 @@ def _loop(cp, led, rec, report, end, stats):
             for m in sorted(cp.pending_from_users(role), key=lambda m: m.get("inserted_at", "")):
                 if not cp.claim(role, m):
                     continue
+                mark = len(led.messages)
                 try:
                     _handle(cp, led, rec, report, role, m)
                 except Exception as e:  # one bad command must not take the room down
+                    posted = {r["seq"] for r in cp.log if r.get("band_message_id")}
+                    while len(led.messages) > mark and led.messages[-1]["seq"] not in posted:
+                        led.messages.pop()  # an envelope BAND never got leaves the local chain too
+                    cp.done.setdefault(cp.ids[role]["id"], set()).add(m["id"])
                     stats["errors"].append(f"{m['id']}: {e}")
                     cp._call(role, "POST", f"/api/v1/agent/chats/{cp.room_id}/messages/{m['id']}/failed",
                              {"error": str(e)[:300]}, ok=(200, 201, 204, 422))
@@ -176,6 +202,9 @@ def _loop(cp, led, rec, report, end, stats):
 def _handle(cp, led, rec, report, role, m):
     text = _strip_mentions(m.get("content", ""))
     who = m.get("sender_name") or "user"
+    relayed = BC.desk_parse(m.get("content", ""))
+    if relayed:  # typed into the control-room desk, relayed into BAND by the Referee identity (labelled as such)
+        who, text = f"{relayed[0]} (via judge desk)", relayed[1]
     cmd = {"text": text[:500], "band_message_id": m["id"], "by": who}
     to = "referee" if role == "referee" else "injector"
     led.send("human", to, P.COMMAND, cmd, summary=f"{who}: {text[:80]}")
