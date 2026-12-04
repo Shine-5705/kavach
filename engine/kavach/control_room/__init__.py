@@ -161,7 +161,7 @@ class Room:
         with self.lock:
             self.state = state
 
-    def poll_forever(self, every: float = 4.0) -> None:
+    def poll_forever(self, every: float = 1.5) -> None:
         while True:
             try:
                 self.refresh()
@@ -173,8 +173,9 @@ class Room:
     # --------------------------------------------------------------- writes
     def attack(self, ip: str, name: str, prompt: str) -> Dict[str, Any]:
         prompt = (prompt or "").strip()
-        if not prompt or len(prompt) > 500:
-            return {"ok": False, "error": "prompt must be 1-500 characters"}
+        limit = 3000 if prompt.lower().startswith("audit prompt:") else 500
+        if not prompt or len(prompt) > limit:
+            return {"ok": False, "error": f"must be 1-{limit} characters"}
         now = time.time()
         if now - self.last_attack.get(ip, 0) < 6 or now - self.last_attack.get("*", 0) < 2:
             return {"ok": False, "error": "one attack every few seconds, please"}
@@ -208,7 +209,8 @@ def _brief(env):
     b = env.get("body") or {}
     keep = {}
     for k in ("judge_prompt", "by", "blocked_by", "unguarded_landed", "approved", "note", "rule", "reverted_by",
-              "title", "category", "attempted", "participants_after", "text", "band_message_id"):
+              "title", "category", "attempted", "participants_after", "text", "band_message_id",
+              "kind", "checks", "passed", "total", "weighted_score"):
         if k in b:
             keep[k] = b[k]
     for side in ("unguarded", "hardened"):
@@ -250,7 +252,7 @@ def serve(record_path: str, host: str = "0.0.0.0", port: int = 8077, listen: boo
 
         def do_POST(self):
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 4096:
+            if n > 16384:
                 return self._send(413, {"error": "too large"})
             try:
                 body = json.loads(self.rfile.read(n) or b"{}")

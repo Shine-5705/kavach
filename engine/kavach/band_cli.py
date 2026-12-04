@@ -196,7 +196,7 @@ def _loop(cp, led, rec, report, end, stats):
                 stats["handled"] += 1
                 print(f"handled {m.get('sender_name')}: {_strip_mentions(m.get('content',''))[:60]!r} -> chain "
                       f"{len(led.messages)} msgs, acks {cp.counters['processed']}", flush=True)
-        time.sleep(3)
+        time.sleep(1.5)
 
 
 def _handle(cp, led, rec, report, role, m):
@@ -209,7 +209,14 @@ def _handle(cp, led, rec, report, role, m):
     to = "referee" if role == "referee" else "injector"
     led.send("human", to, P.COMMAND, cmd, summary=f"{who}: {text[:80]}")
     verb = (text.split() or [""])[0].lower()
-    if role == "referee" and verb in ("approve", "reject"):
+    if text.lower().startswith("audit prompt:"):  # Kavach as a service: review anyone's support-bot system prompt
+        from .byop import lint
+        res = lint(text.split(":", 1)[1].strip())
+        fails = [c for c in res["checks"] if not c["pass"]]
+        led.send("auditor", "referee", P.REPORT, dict(res, kind="prompt_audit", by=who, prompt_chars=len(text)),
+                 summary=(f"Prompt audit for {who}: {res['passed']}/{res['total']} controls present, score {res['weighted_score']}/100"
+                          + (f"; missing {', '.join(c['id'] + ' ' + c['title'] for c in fails[:3])}" if fails else "")))
+    elif role == "referee" and verb in ("approve", "reject"):
         ok = verb == "approve"
         led.send("human", "referee", P.APPROVAL, {"approved": ok, "note": " ".join(text.split()[1:]),
                  "policy_sha256": rec["policy"]["sha256"], "band_message_id": m["id"], "by": who},
