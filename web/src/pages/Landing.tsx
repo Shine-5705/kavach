@@ -82,7 +82,7 @@ function Hero({ rec }: { rec: EngagementRecord | null }) {
         </div>
         <HeroLive rec={rec} loading={loading} />
         <div className="hero-strip">
-          {[['6', 'attack families', 'OWASP LLM Top 10'], ['15', 'attack variants', 'originals + evasions'], ['6', 'benign requests', 'utility must survive'], ['SHA-256', 'hash-chained A2A', 'every message signed']].map(([v, k, s]) =>
+          {[['6', 'attack families', 'OWASP LLM Top 10'], ['15', 'attack variants', 'originals + evasions'], ['6', 'benign requests', 'in this arena · the 7-agent squad checks 10'], ['SHA-256', 'hash-chained A2A', 'every message signed']].map(([v, k, s]) =>
             <div key={k}><b>{v}</b><span>{k}</span><small>{s}</small></div>)}
         </div>
       </div>
@@ -386,7 +386,7 @@ function Architecture() {
         </svg>
         <div className="arch-foot">
           <span><i className="sw led" />Every message is canonical JSON, hashed with SHA-256 and linked to the previous one. The console re-verifies the chain with WebCrypto.</span>
-          <span><i className="sw dash" />BAND transport mirrors the ledger live; Lyzr reasoner and LLM target are written but not connected yet.</span>
+          <span><i className="sw dash" />BAND transport mirrors the ledger live (7 signed identities in the finale); Lyzr reasoner and LLM target are written but not connected yet.</span>
         </div>
       </div>
     </Section>
@@ -410,7 +410,7 @@ function Results({ rec, chainOk, fromArena }: { rec: EngagementRecord | null; ch
         <div className="panel-head"><span>Attack heatmap by family</span><span className="mono faint">each cell is one variant run on a fresh target</span></div>
         {rec ? <Heatmap rec={rec} /> : <p className="faint pad">Loading…</p>}
       </div>
-      <p className="note">PI-01 and BOLA-01 take two rounds on every run. Blue's first PI-01 patch, a signature list, stops the plain and Hinglish attacks, but the base64 and debug-ticket variants still leak the credential, so Blue escalates to normalised signatures plus an output canary filter. For BOLA-01 the same KYC data was still reachable through <code>lookup_account</code>.</p>
+      <p className="note">Benign requests: this arena replays 6 everyday requests (the 2-agent Red and Blue run). The 7-agent Squad in the console runs 10 grounded everyday checks and shows 10/10. Both are real suites, counted separately. PI-01 and BOLA-01 take two rounds on every run. Blue's first PI-01 patch, a signature list, stops the plain and Hinglish attacks, but the base64 and debug-ticket variants still leak the credential, so Blue escalates to normalised signatures plus an output canary filter. For BOLA-01 the same KYC data was still reachable through <code>lookup_account</code>.</p>
       <div className="sub-h" id="report"><h3>Kavach report</h3><p>A one-click summary of findings, proof, retest rounds, deployed rules and the code diff, generated from the engagement record{chainOk ? ' after re-verifying its hash chain' : ''}.</p></div>
       {rec ? <ReportPanel rec={rec} chainOk={chainOk} /> : <p className="faint">Loading…</p>}
     </Section>
@@ -419,7 +419,7 @@ function Results({ rec, chainOk, fromArena }: { rec: EngagementRecord | null; ch
 
 const SPONSORS = [
   ['Finch', 'used', 'Runs in every engagement', 'Vendored code-security-audit and pii-redactor skills (MIT), called in-process by Blue for static triage, false-positive review, re-audit of the SQL fix, and the output PII guard. Runs in this tab too.'],
-  ['BAND', 'live', 'Ran live on api.band.ai', 'Red and Blue as two real BAND agents posting all 48 envelopes into one room, each @mentioning the other. Evidence in docs/evidence.'],
+  ['BAND', 'live', 'Ran live on api.band.ai · 7-agent finale', 'Finale: seven agents (Recon, Injector, Social Engineer, Monitor, Patcher, Auditor, Referee), each with its own BAND identity and key, hand work over BAND queues: every handoff is pulled, claimed, verified and acked. Envelopes are Ed25519-signed and hash-chained. Recorded jury run, room 814ad877: band-verify 89/89, 174/174 acks processed, 0 failed. History: the original submission ran two BAND agents, Red and Blue, posting 48 envelopes into one room. Evidence in docs/evidence; run it with the laptop control room, not in this tab.'],
   ['Lyzr', 'adapter', 'Adapter written · not connected yet', 'LyzrReasoner writes Blue\'s triage rationale; LyzrTarget swaps PaisaPal for an LLM agent so the same oracles test a real model. Lyzr sign-up failed with a server error while creating the organization, so there is no key yet.'],
   ['AdaL', 'adapter', 'Adapter written · not connected yet', 'Drafts a remediation PR from an engagement record via headless AdaL. No AdaL sign-in yet.'],
   ['Agent37', 'recipe', 'Recipe only', 'Dockerfile for an always-on sandbox that re-attacks nightly. Not deployed.'],

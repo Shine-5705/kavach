@@ -84,7 +84,7 @@ export default function Squad() {
       <div className="card stats" style={{ marginBottom: 16 }}>
         <Stat k="Attacks landing" v={report ? <>{rec!.metrics.final_attack_success.succeeded}<small> / {rec!.metrics.final_attack_success.total}</small></> : '—'}
           s={report ? `was ${rec!.metrics.baseline_attack_success.succeeded} / ${rec!.metrics.baseline_attack_success.total} before` : 'original + every evasion variant'} />
-        <Stat k="Everyday requests working" v={report ? report.utility_after : base ? `${base.passed}/${base.total}` : '—'} s="10 grounded checks, re-run on every candidate" />
+        <Stat k="Everyday requests working" v={report ? report.utility_after : base ? `${base.passed}/${base.total}` : '—'} s="10 grounded checks, re-run on every candidate (the landing arena's benign suite is a separate 6)" />
         <Stat k="Patches vetoed" v={vetoes} s="broke a real customer request, never shipped" />
         <Stat k="Slowest time to harden" v={report?.time_to_harden_ms?.max != null ? `${(report.time_to_harden_ms.max / 1000).toFixed(2)} s` : '—'} s="triage to verified, per finding" />
       </div>

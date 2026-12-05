@@ -18,7 +18,7 @@ import Models from './pages/Models'
 import Prompt from './pages/Prompt'
 
 const NAV = [
-  ['/console', 'Overview'], ['/console/squad', 'Squad (7 agents)'], ['/console/models', 'Multi-model runs'], ['/console/prompt', 'Test your prompt'], ['/console/engagements', 'Engagements'], ['/console/findings', 'Findings'], ['/console/defenses', 'Defenses'],
+  ['/console', 'Overview'], ['/console/squad', 'Squad (7 agents)'], ['/console/prompt', 'Test your prompt'], ['/console/engagements', 'Engagements'], ['/console/findings', 'Findings'], ['/console/defenses', 'Defenses'],
   ['/console/sandbox', 'Target sandbox'], ['/console/integrations', 'Integrations'], ['/console/protocol', 'A2A protocol'],
 ] as const
 
