@@ -9,16 +9,16 @@ python3 -m kavach band-check                  # must say: 7 distinct BAND identi
 python3 -m unittest discover -s tests -q      # 40 tests, OK
 pgrep -af "kavach (squad|band-room|control-room)|band_sdk"   # nothing else may be using the keys
 ```
-- **Judge room (pinned, 7 agents):** `b94e6dea-b36c-4548-ae0f-921db078b046`, titled "Kavach · LIVE judge room · 7 agents
-  (HiDevs finale)". Its record is `/workspace/diwali-finale/judge-room-7/record.json` (snapshot in
-  `docs/band-finale/judge-room-7id/`). The old 2-identity judge room `365a7099…` is kept as evidence only; other test
-  rooms are renamed `[archive] …`.
-- Optional: to have the judge room in Shine's BAND app, set `BAND_HUMAN_ID` (or `.secrets/band_human_id`) **before** a new
-  squad run; an existing room only gets her through the BAND app.
+- **Judge room (pinned, 7 agents + Shine):** `814ad877-92cb-4c05-821b-aeeeedc38dc2`, titled "Kavach · LIVE judge room ·
+  7 agents · jury (HiDevs finale)". Created 5 Dec 12:23 IST by the run recorded in the jury video, with `BAND_HUMAN_ID`
+  set, so Shine (user `guptashine5002`) is a member and can type `@kavach-blue approve PI-01` from the BAND app. Its record
+  is `/workspace/diwali-finale/judge-room-jury/record.json` (97 envelopes incl. the recorded desk session; snapshot in
+  `docs/band-finale/judge-room-jury/`). Earlier judge rooms `b94e6dea…` (7 agents, no human) and `365a7099…`
+  (2 identities) are kept as evidence only; other test rooms are renamed `[archive] …`.
 
 ## 2. Start the control room (keep it running through the demo)
 ```bash
-python3 -m kavach control-room /workspace/diwali-finale/judge-room-7/record.json --port 8077 --minutes 240
+python3 -m kavach control-room /workspace/diwali-finale/judge-room-jury/record.json --port 8077 --minutes 240
 # open http://localhost:8077   (it also starts the band-room listener; Ctrl-C stops both and saves the record)
 ```
 Check: header dot green, "squad listening", badge **BAND-VERIFY … chain intact · record N/N**, both ack queues
@@ -44,16 +44,17 @@ To add someone to the room from the page, start it with `KAVACH_DESK_ADMIN=<toke
    ```
    Stop the control room first (Ctrl-C) or run this from a second shell: both take shared locks, so they may run together,
    but the SDK listeners may not.
-5. **Proof (20 s).** `python3 -m kavach band-verify /workspace/diwali-finale/judge-room-7/record.json --tamper local` → FAIL at one seq.
+5. **Proof (20 s).** `python3 -m kavach band-verify /workspace/diwali-finale/judge-room-jury/record.json --tamper local` → FAIL at one seq.
 
 ## 4. Offline fallback (wifi or BAND down)
 ```bash
-python3 -m kavach control-room ../docs/band-finale/judge-room-7id/record.json --port 8077 \
-   --from-export ../docs/band-finale/judge-room-7id/room-export.json    # no keys, no network
+python3 -m kavach control-room ../docs/band-finale/judge-room-jury/record.json --port 8077 \
+   --from-export ../docs/band-finale/judge-room-jury/room-export.json    # no keys, no network
 python3 -m kavach band-verify ../docs/band-finale/squad-live-run.json --from-export ../docs/band-finale/band-room-export.json
 ```
 The page says **OFFLINE · saved BAND export, nothing is sent** and the attack box is disabled. Then play the local video
-`/workspace/diwali-finale/video/kavach-control-room-demo.mp4` (60 s, real run of 4 Dec) and show
+`/workspace/diwali-finale/video/kavach-7agent-jury-demo.mp4` (104 s, real recorded 7-agent run of 5 Dec 12:23 IST, room
+`814ad877…`; older: `kavach-control-room-demo.mp4`, 60 s, 4 Dec) and show
 `docs/band-finale/control-room/*.png` and `docs/band-finale/resilience/`. Say plainly that it is the recorded run.
 
 ## 5. Do not

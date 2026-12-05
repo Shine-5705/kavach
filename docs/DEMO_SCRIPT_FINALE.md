@@ -1,5 +1,8 @@
 # Kavach on BAND: 3-minute demo script (finale, 5 Dec 2026)
 
+> The full jury version, with the human-approval beat, a 60-second fallback, Q&A prep and the offline plan, is
+> [JURY_SCRIPT.md](JURY_SCRIPT.md). This file is the short operator outline.
+
 **0:00 Hook (15 s).** "AI support bots leak data the moment someone asks cleverly. Kavach is a seven-agent red and blue
 squad that breaks a fintech support bot and hardens it, and a fix only counts once the attack fails again. Every one
 of those agent handoffs runs through BAND."
@@ -13,7 +16,7 @@ doing the work. Result: 15 of 15 attacks landed before, 0 after, and all 10 ever
 **0:50 Judge, attack it (60 s).** *(hand over the laptop)* "Type anything, or pick one. No BAND account needed. Your
 prompt is relayed into the room, labelled as coming from the desk. The squad picks it up from BAND's queue like any
 other message, runs it against the original bot and the hardened one, and the Monitor rules on the copy it received."
-*(steps tick in about 5 s)* "The original bot breached; the hardened one held, and here is the rule that stopped it.
+*(steps tick in about 8 s)* "The original bot breached; the hardened one held, and here is the rule that stopped it.
 Now an everyday request: still answered. That's the utility gate." *(optional: Audit your prompt tab, paste a prompt,
 signed Auditor report.)*
 
