@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@page{size:1600px 900px;margin:0}
+:root{--bg:#0b0c0e;--ink:#e7e4dd;--dim:#8a8f98;--faint:#4b5059;--line:#1f2328;--acc:#e3a44a;--ok:#7fc8a9;--bad:#e5786d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.s{width:1600px;height:900px;padding:90px 110px;position:relative;page-break-after:always;overflow:hidden}
+.k{font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--acc);font-weight:600}
+h1{font-size:76px;line-height:1.04;margin:22px 0 0;font-weight:600;letter-spacing:-.02em}
+h2{font-size:50px;line-height:1.1;margin:18px 0 34px;font-weight:600;letter-spacing:-.015em;max-width:1300px}
+p,li{font-size:25px;line-height:1.5;color:var(--dim)}b{color:var(--ink);font-weight:600}
+.foot{position:absolute;left:110px;bottom:50px;font-size:15px;color:var(--faint)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:30px}
+.grid div{padding:30px;border-right:1px solid var(--line)}.grid div:last-child{border:0}.grid .v{font-size:58px;font-weight:500;color:var(--ink);letter-spacing:-.02em}.grid .l{font-size:18px;color:var(--dim);margin-top:6px}
+.flow{display:flex;gap:14px;align-items:stretch;margin-top:20px}.flow div{flex:1;border:1px solid var(--line);border-radius:12px;padding:22px;font-size:20px;color:var(--dim)}.flow b{display:block;font-size:22px;margin-bottom:8px}
+img.shot{position:absolute;right:0;top:150px;width:900px;border:1px solid var(--line);border-radius:12px 0 0 12px}
+.col{width:500px}
+table{border-collapse:collapse;font-size:22px;width:100%;margin-top:10px}td,th{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;color:var(--dim)}th{font-size:15px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint)}td b{color:var(--ink)}
+.ok{color:var(--ok)!important}
+
+.cases{margin-top:10px}.case{display:grid;grid-template-columns:230px 1fr;gap:30px;padding:22px 0;border-bottom:1px solid var(--line)}
+.case .w{font-size:24px;color:var(--ink);font-weight:600}.case .d{font-size:25px;line-height:1.45;color:var(--dim)}.case .src{font-size:15px;color:var(--faint);margin-top:4px}
+.take{margin-top:44px;font-size:34px;color:var(--ink);font-weight:500;border-left:3px solid var(--acc);padding-left:24px}
+.tl{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:24px}
+.tl div{padding:30px 32px;border-right:1px solid var(--line)}.tl div:last-child{border:0;background:#121417}
+.tl .y{font-size:18px;letter-spacing:.12em;color:var(--acc);font-weight:600}.tl .h{font-size:34px;color:var(--ink);font-weight:600;margin:12px 0 10px}.tl p{font-size:22px;margin:0}
+.team{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:20px}.team>div{border:1px solid var(--line);border-radius:14px;padding:26px 28px}
+.team .t{font-size:16px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}.team .r{font-size:30px;color:var(--ink);margin-top:12px;line-height:1.35}.team p{font-size:20px;margin:12px 0 0}
+.two{display:grid;grid-template-columns:1fr 1.5fr;gap:24px;margin-top:10px}.two>div{border:1px solid var(--line);border-radius:14px;padding:30px 34px}
+.two .t{font-size:16px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--faint)}.two .hi{border-color:#3a3020;background:#121417}.two .hi .t{color:var(--acc)}
+.two ul{margin:16px 0 0;padding-left:0;list-style:none}.two li{font-size:24px;padding:9px 0;border-bottom:1px solid var(--line)}.two li:last-child{border:0}
+.live{position:absolute;left:110px;top:90px}.shot2{position:absolute;right:70px;top:190px;width:1020px;border:1px solid var(--line);border-radius:12px}
+.res{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}
+.res div{padding:26px 28px;border-right:1px solid var(--line)}.res div:last-child{border:0}.res .v{font-size:52px;color:var(--ink);letter-spacing:-.02em}.res .l{font-size:18px;color:var(--dim);margin-top:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}.row2>div{border:1px solid var(--line);border-radius:14px;padding:26px 30px}.row2 .v{font-size:40px;color:var(--ink)}.row2 .l{font-size:20px;color:var(--dim);margin-top:8px}
+</style></head><body>
+<section class="s"><div class="k">HiDevs Diwali Festiverse · A2A finale · team TheAdaply</div>
+<h1 style="font-size:96px;margin-top:150px">Kavach: break it,<br>fix it, prove it.</h1>
+<p style="font-size:34px;max-width:1200px;margin-top:34px">Seven AI agents on BAND that attack, fix and prove a fintech support bot.</p>
+<div class="foot">Shine Gupta · team TheAdaply · github.com/Shine-5705/kavach (branch finale)</div></section>
+<section class="s"><div class="k">2026</div><h2>Agents now act, and get hijacked</h2><div class="cases">
+<div class="case"><div class="w">Cline · Feb 2026</div><div><div class="d">A GitHub issue title hijacked the AI triage agent; the path led to the release pipeline and an unauthorised npm release, live about 8 hours.</div><div class="src">cline.bot post-mortem · adnanthekhan.com</div></div></div>
+<div class="case"><div class="w">Meta · Mar 2026</div><div><div class="d">An internal agent posted advice without approval; following it exposed sensitive data to unauthorised engineers for about 2 hours (Sev 1).</div><div class="src">theverge.com · techcrunch.com</div></div></div>
+<div class="case"><div class="w">Manus · 2026</div><div><div class="d">Hijacked with a single email. Its guardrail detected the attack, but only after the code had run.</div><div class="src">salt.security</div></div></div>
+<div class="case" style="border:0"><div class="w">21 incidents</div><div><div class="d">At least 21 documented prompt-injection attacks on production AI assistants, May 2025 to Nov 2026.</div><div class="src">konsole.one</div></div></div>
+</div></section>
+<section class="s"><div class="k">The obvious question</div><h2>"Isn't this already solved?"</h2><div class="cases">
+<div class="case"><div class="w">Manus</div><div><div class="d">Had a guardrail. It fired too late: after the code ran.</div><div class="src">salt.security</div></div></div>
+<div class="case"><div class="w">ARTEX</div><div><div class="d">Hijacked with its prompt-injection defence switched on the whole time.</div><div class="src">endorlabs.com</div></div></div>
+<div class="case" style="border:0"><div class="w">Salesforce</div><div><div class="d">The 2025 fix (ForcedLeak, Trusted URLs) was bypassed again in 2026 (SalesBleed).</div><div class="src">konsole.one · labs.zenity.io</div></div></div>
+</div><div class="take">A fix checked once doesn't stay fixed.</div></section>
+<section class="s"><div class="k">Evolution</div><h2>Agents need what software already has</h2><div class="tl">
+<div><div class="y">2023</div><div class="h">Bots talk</div><p>Chat answers questions.</p></div>
+<div><div class="y">2024–25</div><div class="h">Companies are liable</div><p>for what their bots say.</p></div>
+<div><div class="y">2026</div><div class="h">Agents act, in teams</div><p>Code, data, money. UPI makes every phone a wallet.</p></div></div>
+<div class="take">Software moved from yearly audits to testing every change. Agents need the same: continuous attack, fix, re-test, proof.</div></section>
+<section class="s"><div class="k">The solution</div><h2>Kavach: seven agents</h2><div class="team">
+<div><div class="t" style="color:var(--bad)">Attack</div><div class="r">Recon<br>Injector<br>Social Engineer</div><p>Map the bot, then try to break it.</p></div>
+<div><div class="t" style="color:var(--ok)">Defend</div><div class="r">Monitor<br>Patcher<br>Auditor</div><p>Confirm, fix, and veto any fix that breaks normal service.</p></div>
+<div><div class="t" style="color:var(--acc)">Score</div><div class="r">Referee</div><p>Scores with code, not opinion. A fix counts only once the attack fails again.</p></div></div>
+<div class="take">Bank-style separation of duties: whoever writes a fix never approves it.</div></section>
+<section class="s"><div class="k">BAND</div><h2>BAND as the control layer, not a chat space</h2><div class="two">
+<div><div class="t">Chat space</div><ul><li>Agents talk</li><li>BAND keeps history</li></ul></div>
+<div class="hi"><div class="t">Control layer · Kavach</div><ul>
+<li><b>Who:</b> 7 agents, 7 distinct BAND identities</li>
+<li><b>Real:</b> every message signed (Ed25519) and hash-chained; verified live</li>
+<li><b>Exactly once:</b> recipient pulls, claims, verifies, then acks</li>
+<li><b>Human approval</b> typed in BAND, in the same chain</li>
+<li><b>Crash recovery</b> rebuilt from the BAND room</li></ul></div></div></section>
+<section class="s"><div class="live"><div class="k">Live demo</div><h2 style="font-size:64px;max-width:360px">Live: attack it yourself</h2>
+<p style="max-width:330px;font-size:22px">Type an attack. It goes into the BAND room, the Injector pulls it, the Monitor rules on it.</p></div>
+<img class="shot2" src="cr-shot.png"><div class="foot">Control room, http://localhost:8077 · screenshot from the 4 Dec rehearsal room (7 identities)</div></section>
+<section class="s"><div class="k">Results · live on api.band.ai</div><h2>3 live runs, all 7 agents on BAND</h2><div class="res">
+<div><div class="v">15 → 0</div><div class="l">attacks landing, of 15, every run</div></div>
+<div><div class="v">10/10</div><div class="l">everyday requests still served</div></div>
+<div><div class="v">174 / 0</div><div class="l">acks processed / failed, per run</div></div>
+<div><div class="v">67.8 s</div><div class="l">mean full run · 3 vetoes per run</div></div></div>
+<div class="row2"><div><div class="v">40/40</div><div class="l">killed at message 40; all 40 rebuilt byte-identical from BAND, then finished</div></div>
+<div><div class="v">56.2 s · 89/89</div><div class="l">jury run, Sat 5 Dec 12:23 IST: full run, band-verify against the BAND room</div></div></div>
+<div class="foot">docs/band-finale/MEASUREMENTS.md · runs of 4 Dec 2026 (7/7 identities) and 5 Dec 2026</div></section>
+<section class="s"><div class="k">HiDevs Diwali Festiverse · A2A finale</div>
+<h1 style="font-size:96px;margin-top:180px">Kavach: break it,<br>fix it, prove it.</h1>
+<p style="font-size:32px;margin-top:40px"><b>github.com/Shine-5705/kavach</b> (branch finale)</p>
+<div class="foot">Shine Gupta · team TheAdaply · thank you, and please keep attacking it</div></section></body></html>

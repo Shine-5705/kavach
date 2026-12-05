@@ -61,3 +61,9 @@ The page says **OFFLINE · saved BAND export, nothing is sent** and the attack b
 - Run `band_sdk red/gateway` while the squad, band-room or control room uses the same keys (the lock refuses it anyway).
 - Claim 7 identities unless `band-check` shows 7 (it did on 4 Dec, 17:00 IST). Say "relayed by the Kavach desk", not "posted as the judge".
 - Paste real secrets into "Audit your prompt": it is posted into the room.
+
+## 6. Running on Shine's laptop
+The box builds `/workspace/diwali-finale/kavach-laptop-bundle.zip` (not in git: it holds the BAND keys). On the laptop:
+`./start.sh` (live, room `814ad877…`, record `live/record.json`) or `./offline.sh`; see its `README-LAPTOP.md`.
+The identity lock is per machine (`/tmp`), so it does not stop the box and the laptop running the same keys at once:
+run Kavach in one place only. Deck for the 4-minute pitch: `docs/band-finale/kavach-finale-jury-deck.pdf`.
