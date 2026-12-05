@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install reportlab
+      - run: pip install reportlab cryptography
       - name: Engine tests
         run: cd engine && python -m unittest discover -s tests -v
       - name: Gate - committed policy must block every attack and break no everyday request
